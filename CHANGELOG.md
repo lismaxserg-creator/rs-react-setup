@@ -188,3 +188,117 @@
 - **Decision & justification:** Option B, commit the migration first "as a separate, meaningful change", with the message `test: reorganize test structure and setup`.
 - **Concepts explained:** Git status columns (index vs working tree); staged renames; scoping a commit to one change.
 - **TODO:** Decide which files belong in the migration commit; open question: does `oxfmt --check .` check staged content or the working tree?
+
+## 2026-12-11 — Husky pre-commit: passing run
+
+- **Did:** Student made two scoped commits. `d7bdb8b test: reorganize test structure and setup` contains both renames (including the import fix), `vite.config.ts` and `tsconfig.json`. `d106219 docs: update decision log` contains only `CHANGELOG.md`. The pre-commit hook ran `verify:harness`, `lint` and `format`; all passed and the commits were created. Working tree clean afterwards.
+- **Options considered:** Include `CHANGELOG.md` in the migration commit vs commit it separately.
+- **Decision & justification:** Separate `docs:` commit for the decision log. Declined by student: no one-line reason given yet.
+- **Concepts explained:** —
+- **TODO:** Run the failure half (deliberate mis-format → expect the hook to block the commit); answer whether `oxfmt --check .` reads staged content or the working tree; give a reason for the separate log commit.
+
+## 2026-12-11 — Husky pre-commit: failing run (Feature 1 verified)
+
+- **Did:** Student deliberately mis-formatted `src/App.tsx`, staged only that file, and attempted a commit. `verify:harness` and `lint` passed; `oxfmt --check .` reported "Format issues found" in `src/App.tsx`; Husky reported `pre-commit script failed (code 1)`. No commit was created (`HEAD` still `d106219`). This matches the student's prediction. Together with the passing run, this proves the hook gates commits on lint and format.
+- **Options considered:** —
+- **Decision & justification:** — (verification of an earlier plan)
+- **Concepts explained:** A non-zero exit code from any hook command aborts the commit.
+- **TODO:** Clean up (unstage and restore `src/App.tsx`); staged vs working-tree question still open.
+
+## 2026-12-11 — Feature 2: search state, submission & units control
+
+- **Did:** Cleanup done (`src/App.tsx` restored, index clean). Planned `WeatherSearch` state and controls, and the move of `App.tsx` to `src/app/`. No code written yet.
+- **Options considered:** State names, types and initial values. Submission: `<form onSubmit>` vs `<button onClick>` (Enter key, default browser behavior, `userEvent` testing, screen readers). Units control: `<select>` vs radio buttons (number of options, visibility, role-based queries, controlled props/events). Reading: `docs/hooks.md` → _Basic Hooks_ (`useState`) and the React docs on controlled inputs.
+- **Decision & justification:**
+  - `searchText: string = ''`, because "the search input should be empty when the application loads". `units: Units = 'metric'`, because "Celsius is a sensible default for this application".
+  - `Units` lives in `src/types/weather.types.ts` and both features import it, which "avoids duplicating the type and prevents one feature from depending on another feature's internal types."
+  - `<form onSubmit>` with `event.preventDefault()`: "A form provides native browser behavior, supports pressing Enter, is accessible to screen readers and can be tested naturally with `userEvent`."
+  - Radio buttons in a `<fieldset>` + `<legend>`, controlled via `checked` / `onChange`: "There are only two options, and displaying both at once makes the current selection and available alternatives immediately visible."
+  - Move `App.tsx` → `src/app/App.tsx`, updating imports in `src/main.tsx` and `src/test/app/App.test.tsx`, so that the test tree keeps mirroring the source.
+- **Concepts explained:** Controlled inputs; narrowing a state type with a string-literal union.
+- **TODO:** What happens on submit with empty or whitespace-only text; what `onSubmit` does before the fetch layer (Feature 3) exists.
+
+## 2026-12-11 — Feature 2: first implementation (review)
+
+- **Did:** Student moved `App.tsx` → `src/app/App.tsx` and fixed imports in `main.tsx` and `src/test/app/App.test.tsx`; added `Units` to `src/types/weather.types.ts`; wrote `WeatherSearch` (controlled text input with `required`, controlled radio `fieldset`, `<form onSubmit>` with `preventDefault`, a temporary `console.log` on submit); rendered it in an `App` layout with search and results areas. Checks: `pnpm format` ✅, `pnpm test` ✅, `pnpm lint` ⚠️ one warning (`max-lines-per-function`: `WeatherSearch` is 57 lines, max 50).
+- **Options considered:** Review raised: the lint warning; nested `<section>` (in `App` and in `WeatherSearch`); the temporary `console.log` vs "console stays clean"; `required` handles empty but not whitespace-only input; radio labels ("Celsius (°C)" / "Fahrenheit (°F)") no longer match the planned `/metric/i` test query; the explicit `useState<string>` generic.
+- **Decision & justification:** Pending student response.
+- **Concepts explained:** —
+- **TODO:** Make lint clean; resolve the review points above.
+
+## 2026-12-11 — Feature 2: review fixes
+
+- **Did:** Extracted `UnitsSelector` (`src/features/weather-search/UnitsSelector.tsx`, props `units` + `onUnitsChange`). Added a `trim()` guard so whitespace-only input doesn't search. Removed the duplicate `<section>` wrapper from `App` (`WeatherSearch` keeps `section.search-area`). Dropped the explicit `useState<string>` generic. Checks: `pnpm lint` ✅ (warning gone), `pnpm test` ✅, `pnpm format` ❌ (`src/app/App.tsx` indentation).
+- **Options considered:** For the `max-lines-per-function` warning: (A) extract the units fieldset, (B) extract the text input, (C) compress the JSX. Criteria: a clear single responsibility with few props, state ownership after the split, testability, and fixing the cause vs the number.
+- **Decision & justification:** Option A: "The units selector has a clear responsibility and only needs two props: the current units and an onChange callback. Extracting it makes the component easier to reuse and test while keeping state ownership in `WeatherSearch`." Test queries change to `/celsius/i` and `/fahrenheit/i` to match the visible labels.
+- **Concepts explained:** Controlled child component (state in the parent, value + callback via props).
+- **TODO:** Fix formatting in `App.tsx`; the temporary `console.log` vs the clean-console requirement; feedback for whitespace-only submits (it currently returns silently); why `<Units>` needs an explicit generic but `''` doesn't.
+
+## 2026-12-11 — Feature 2 committed
+
+- **Did:** Student fixed `App.tsx` formatting with `pnpm format:fix`. Committed `7f3bdca feat: add weather search form and units selector` (6 files; commit message chosen by the student, commit run by the assistant at their request). The pre-commit hook passed (harness, lint, format).
+- **Options considered:** —
+- **Decision & justification:** — (commit of earlier decisions)
+- **Concepts explained:** `format` (check) vs `format:fix` (write).
+- **TODO:** Open questions from the review (`console.log`, whitespace feedback, `useState` inference); next up is Feature 3 (fetch, loading, error).
+
+## 2026-12-11 — Feature 2 review: open questions answered
+
+- **Did:** Student answered the remaining review questions. No code changed.
+- **Options considered:** Whitespace-only submit: silent return vs visible feedback.
+- **Decision & justification:**
+  - The `console.log` is removed in Feature 3 and "replaced by the actual search flow using `useWeatherSearch`."
+  - Whitespace-only input shows a human-readable error message and makes no API request, because "the `required` HTML attribute only checks whether the input is empty, so a string containing spaces can still pass validation."
+  - `useState('')` infers `string`. `useState<Units>('metric')` "explicitly restrict[s] the state to the `Units` union"; without it the type widens to `string`, "allowing unsupported values such as `'kelvin'`."
+- **Concepts explained:** Literal-type widening in `useState` inference.
+- **TODO:** Implement the whitespace error message; Feature 3 starts with the Open-Meteo flow (geocoding → forecast).
+
+## 2026-12-11 — Feature 3: Open-Meteo request flow (research)
+
+- **Did:** Student researched the Open-Meteo docs. One search takes two sequential requests: (1) the Geocoding API `geocoding-api.open-meteo.com/v1/search?name=…&count=1` → `name`, `latitude`, `longitude`, `country`; (2) the Forecast API `api.open-meteo.com/v1/forecast?latitude=…&longitude=…&current=temperature_2m,weather_code&temperature_unit=…&timezone=auto`. No code written yet.
+- **Options considered:** —
+- **Decision & justification:** A missing city is detected as a successful response with no `results` field or an empty list, not as an HTTP error ("HTTP 400 is for invalid request parameters"), so both cases are checked and treated as "City not found".
+- **Concepts explained:** —
+- **TODO:** HTTP errors (`fetch` resolves on 4xx/5xx); typing `response.json()` without `any`; the shape of the `weatherApi.ts` API (separate geocode/forecast functions vs one combined call) and how refetch reuses it; passing an `AbortSignal` through the service.
+
+## 2026-12-11 — Feature 3: `weatherApi.ts` design
+
+- **Did:** Decided HTTP error handling, JSON typing, the service's public functions, and abort signal flow. No code written yet.
+- **Options considered:** (1) Detecting HTTP failures given that `fetch` resolves on 4xx/5xx. (2) Typing JSON: type assertion (`as T`) vs `unknown` + type guards. Criteria: runtime safety if the shape changes, code cost, trust in a public API. (3) One combined `searchWeather` vs two functions combined in the hook. Criteria: refetch reuse (it already has coordinates), mocking in tests.
+- **Decision & justification:**
+  - Check `response.ok` and throw on failure, "because `fetch` doesn't handle HTTP errors automatically."
+  - `unknown` + type guards, "because runtime validation makes the application safer when consuming external API data."
+  - Option B: `geocodeCity(name, signal)` and `fetchCurrentWeather(latitude, longitude, units, signal)`. Reason given implicitly in the student's signal plan: a search calls both, while "for an individual saved-location refetch, it is passed only to the weather request." Student to confirm in one line.
+  - The hook's `AbortSignal` is passed into each `fetch(url, { signal })`, so the hook can cancel "when the component unmounts or a newer search replaces an older one."
+- **Concepts explained:** `fetch` rejects only on network failure; `AbortSignal` must reach `fetch` to cancel the request.
+- **TODO:** `HTTP error: 500` is not human-readable, so decide where technical errors become user messages; handle `AbortError` (abort is not a user-facing error and must not update state); decide which fields the type guards check.
+
+## 2026-12-11 — Feature 3: `weatherApi.ts` first implementation (review)
+
+- **Did:** Student wrote `src/services/weatherApi.ts`: a shared `fetchJson` (checks `response.ok`, returns `unknown`); type guards `isRecord`, `isGeocodingResponse`, `isGeocodedCity`, `isForecastResponse`; `geocodeCity(name, signal)` → `GeocodedCity`; `fetchCurrentWeather(lat, lon, units, signal)` → `Weather` (requests in the selected units, normalizes to °C). Also a `WeatherApiError` class with codes `HTTP_ERROR | INVALID_RESPONSE | CITY_NOT_FOUND`, and a shared `Weather` type in `weather.types.ts`. Checks: lint ✅, format ✅, tests ✅, `pnpm build` ❌ (TS1294: constructor parameter properties are not allowed under `erasableSyntaxOnly`).
+- **Options considered:** Review raised: the build error; the °F→°C conversion inline instead of in the planned `utils/temperature.ts`; whether error codes are where technical errors become user messages (and where that mapping lives); `Date.now()` in `fetchCurrentWeather` and deterministic tests; mixed URL-building styles.
+- **Decision & justification:** See next entry.
+- **Concepts explained:** `erasableSyntaxOnly`: TypeScript syntax that emits runtime code (parameter properties, enums, namespaces) is disallowed so that types can be stripped without transformation; lint/format don't catch type errors, `tsc` does.
+- **TODO:** Fix the build; resolve the review points.
+
+## 2026-12-11 — Feature 3: `weatherApi.ts` review decisions
+
+- **Did:** Student rewrote `WeatherApiError` with declared fields assigned in the constructor (no parameter properties); added `src/utils/temperature.ts` (`fahrenheitToCelsius`, `celsiusToFahrenheit`) and used it in `fetchCurrentWeather`; switched `geocodeCity` to `new URL()`. Checks: lint ✅; format ❌ (`weatherApi.ts`, `temperature.ts`); build ❌ (TS2345 at `weatherApi.ts:88`: a `URL` is passed where `fetchJson` expects `string`). The TS1294 error is gone.
+- **Options considered:** Build fix: (A) keep the class with declared fields vs (B) drop the class for a plain error carrying a code. Criteria: how the hook identifies the error in `catch`, readability. Error-message mapping: hook vs component.
+- **Decision & justification:**
+  - Two API functions (confirmed): "saved locations already have coordinates, so refetch only needs to call `fetchCurrentWeather()` without repeating the geocoding request."
+  - Option A, keep the class: "`useWeatherSearch` [must] clearly distinguish errors from our API from regular errors and `AbortError`. A class with an `instanceof` check for `WeatherApiError` and a `code` field works well for this."
+  - Codes → user messages in `useWeatherSearch`: "The hook manages the search and its states, so it should convert technical errors into user-friendly messages. The component should not be aware of `WeatherApiError` or its codes."
+  - Conversions live in `utils/temperature.ts` (both directions).
+  - `Date.now()` in tests: `vi.useFakeTimers()` + `vi.setSystemTime(fixedDate)` in `beforeEach`, `vi.useRealTimers()` in `afterEach`.
+  - One URL style: `new URL()`.
+- **Concepts explained:** Fake timers for deterministic time in tests.
+- **TODO:** Fix the formatting (4-space indentation) and the `URL` vs `string` type error; re-run `pnpm build`.
+
+## 2026-12-11 — Feature 3: API service committed
+
+- **Did:** Student fixed the formatting and the `URL`/`string` type error. All four checks pass (lint, format, test, build). Committed `65749aa feat: add Open-Meteo weather API service` (`weatherApi.ts`, `weather.types.ts`, `utils/temperature.ts`; message chosen by the student, commit run by the assistant at their request). The pre-commit hook passed.
+- **Options considered:** —
+- **Decision & justification:** — (commit of earlier decisions)
+- **Concepts explained:** `pnpm build` (`tsc`) catches type errors that lint and format don't.
+- **TODO:** Next: `useWeatherSearch` (search state, effect with `AbortController`, `AbortError` handling, code → message mapping), then loading/error UI and removing the `console.log`.
