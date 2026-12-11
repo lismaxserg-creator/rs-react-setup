@@ -22,7 +22,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'jsdom',
-    setupFiles: './vitest.setup.ts',
+    setupFiles: 'src/test/setup.ts',
     css: true,
     coverage: {
       provider: 'v8',
@@ -34,7 +34,13 @@ export default defineConfig({
         functions: 50,
         lines: 80,
       },
-      exclude: ['src/main.tsx', 'src/vite-env.d.ts', '**/*.config.*', '**/*.test.{ts,tsx}'],
+      exclude: [
+        'src/main.tsx',
+        'src/vite-env.d.ts',
+        '**/*.config.*',
+        '**/*.test.{ts,tsx}',
+        'src/test/**',
+      ],
     },
   },
 });
