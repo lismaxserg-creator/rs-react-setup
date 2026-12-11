@@ -1,1 +1,190 @@
 # Decision log — Weather Dashboard (Task 1)
+
+## 2026-12-10 — Project structure & state ownership (sketch)
+
+- **Did:** Student proposed a feature-based layout (`app/`, `features/weather-search`, `features/saved-locations`, shared `components/`, `hooks/useLocalStorage`, `services/weatherApi`, `types/`, `utils/`, `test/setup`) and described state ownership. No code written yet.
+- **Options considered:** Sketch reviewed through questions about component ownership of state, where fetches are triggered, where errors surface, where the Error Boundary sits, and where tests live.
+- **Decision & justification:** Search text and selected units are owned by `WeatherSearch` via `useState`, because "no other component needs it"; units are included in the saved location on Add. The saved collection lives at the `App` level (common parent) through `useSavedLocations`. `useWeatherSearch` "holds the current search result, loading state and error state, and handles the search request lifecycle."
+- **Concepts explained:** Folder tree (where code lives) vs state ownership (who owns and passes data); lifting state to the common parent.
+- **TODO:** How the search result reaches the Add action (props not yet defined); why `useWeatherSearch` / `useSavedLocations` earn extraction (custom-hook decision); `useState` vs `useReducer` for the collection (open: `savedLocations.reducer.ts` is only a placeholder); where effects trigger search and per-item refetch; Error Boundary placement; `tempC` vs units (`utils/temperature.ts`); test file location.
+
+## 2026-12-10 — Custom-hook boundary
+
+- **Did:** Decided which logic is extracted into custom hooks beyond `useLocalStorage`. No code written yet.
+- **Options considered:** Keep logic inline in the component vs extract it into a custom hook. Criteria: reusability, testing the logic in isolation, and keeping components focused on rendering. Reading: `docs/hooks.md` → _Custom Hooks_.
+- **Decision & justification:** Extract `useWeatherSearch` (current result, loading and error state, search request lifecycle): "it encapsulates API-related state, effects and cleanup, keeping `WeatherSearch` focused on rendering and user interaction. It will also be easier to test independently." Extract `useSavedLocations` (collection plus add/remove/refetch, persisted via `useLocalStorage`): "it encapsulates the collection's business logic and state updates, keeping `App.tsx` focused on connecting components rather than implementing that logic."
+- **Concepts explained:** When logic earns extraction into a hook; hooks composing other hooks (`useSavedLocations` → `useLocalStorage`).
+- **TODO:** Define each hook's return shape when it is implemented.
+
+## 2026-12-10 — `useState` vs `useReducer` for saved locations
+
+- **Did:** Kept `savedLocations.reducer.ts` as a placeholder only. No code written yet.
+- **Options considered:** `useState` vs `useReducer` for the `SavedLocation[]` collection plus the per-item `idle → loading → success/error` lifecycle. Criteria: keeping add/remove/refetch consistent as the collection changes, expressing each item's lifecycle, and unit-testing the update logic in isolation. Reading: `docs/hooks.md` → _Basic Hooks_ (`useState`) and _Advanced Hooks_ (`useReducer`).
+- **Decision & justification:** Deferred by student. "Both could work"; they want to see how complex the state updates and fetch lifecycle get first. Revisit before any collection-update code for Feature 4 is written.
+- **Concepts explained:** —
+- **TODO:** Make and justify the choice before implementing `useSavedLocations`' update logic.
+
+## 2026-12-10 — Where fetches are triggered (`useEffect` placement & cleanup)
+
+- **Did:** Planned where the search and per-item refetch effects live. No code written yet.
+- **Options considered:** Where the effect that triggers each request lives (service vs feature hook vs component) and how it cleans up (abort or ignore stale responses, no updates after unmount, no duplicate requests). Reading: `docs/hooks.md` → _Basic Hooks_ (`useEffect`).
+- **Decision & justification:** `weatherApi.ts` only builds requests and talks to Open-Meteo. The search effect lives in `useWeatherSearch`, fires only on explicit submit (not per keystroke), and aborts in-flight requests with `AbortController`. The refetch effect lives in `SavedLocationCard` (or a small per-card hook): Refetch marks the item `loading` through `useSavedLocations`, the card's effect reacts, fetches, and reports success or failure to the collection. The student's reason: "this keeps each card's fetch lifecycle completely independent."
+- **Concepts explained:** —
+- **TODO:** Settle the search effect's dependency (does submitting the same query twice refetch?); a persisted `loading` status after reload; aborting when a card is removed mid-fetch.
+
+## 2026-12-10 — Error Boundary & error handling design
+
+- **Did:** Planned Error Boundary placement and how expected errors surface. No code written yet.
+- **Options considered:** Boundary placement (whole app vs dashboard subtree vs per widget), fallback and recovery, logged vs surfaced, and how the test button demonstrates it. Reading: `docs/README.md` → Error Boundary link.
+- **Decision & justification:** The `ErrorBoundary` wraps the dashboard subtree (`WeatherSearch` + `SavedLocations`), not the whole app shell, "so if something crashes inside the dashboard, the header and main layout stay intact." The test button sits outside the boundary but forces a render error inside it. `ErrorMessage` shows expected errors in the search result and in each `SavedLocationCard`. In the student's words: "`ErrorBoundary` catches unexpected rendering crashes, while `ErrorMessage` handles anticipated app and network errors."
+- **Concepts explained:** —
+- **TODO:** What the fallback shows and how the user recovers; how the outside button makes a child throw during render; where the error is logged.
+
+## 2026-12-10 — Temperature units & the `tempC` field
+
+- **Did:** Planned how units map to requests and how temperature is stored and shown. No code written yet.
+- **Options considered:** Prompted by the `tempC` field vs per-location `units`: where unit conversion happens (request, storage, render).
+- **Decision & justification:** Map `metric` → Celsius and `imperial` → Fahrenheit through Open-Meteo's `temperature_unit` param. Normalize responses to Celsius before storing (`tempC`), and convert at render time based on each location's units, because "this keeps our underlying data shape consistent no matter how the user chooses to view it." `utils/temperature.ts` holds the conversion.
+- **Concepts explained:** —
+- **TODO:** Reconcile requesting in °F with immediately normalizing back to °C (a round trip of conversions, with rounding) against the requirement to fetch "in the selected units".
+
+## 2026-12-10 — Search result → saved list handoff
+
+- **Did:** Defined how the current search result reaches the collection owned by `App`. No code written yet.
+- **Options considered:** Where the Add button is rendered and how the result and units travel to the common parent that owns the collection.
+- **Decision & justification:** The Add button is rendered in `SearchResult` (a child of `WeatherSearch`). `App` passes an `onAddLocation` callback down through `WeatherSearch` to `SearchResult`. This follows from the state placement already chosen: the result and units live in `WeatherSearch`, and the collection lives in `App` via `useSavedLocations`.
+- **Concepts explained:** Lifting state up: data flows down as props, and changes flow up through callbacks.
+- **TODO:** Decide what `onAddLocation` receives, and who builds the full `SavedLocation` (`id`, initial `status`).
+
+## 2026-12-10 — Test file location
+
+- **Did:** Chose where test files live. No tests written yet.
+- **Options considered:** Colocated (`X.test.tsx` next to `X.tsx`) vs a separate `src/test/` tree mirroring the source. Criteria: finding a component's test, moving a feature folder, and coverage/config includes. Reading: `docs/README.md` → Vitest / RTL links.
+- **Decision & justification:** Declined by student. Chose a separate `src/test/` tree mirroring the source, but gave no reason. Justification still owed.
+- **Concepts explained:** Colocated vs separate test layouts.
+- **TODO:** One-line reason for the separate tree.
+
+## 2026-12-10 — Test file location: justification provided
+
+- **Did:** The student supplied the justification owed above.
+- **Options considered:** As above.
+- **Decision & justification:** Separate `src/test/` tree, because "the source code is not intermixed with the tests", "all tests are located in one place", and it is "easier to get an overall picture of test coverage."
+- **Concepts explained:** The coverage report is generated per source file whichever folder the tests live in, so the layout mainly affects navigation and organisation, not coverage visibility.
+- **TODO:** —
+
+## 2026-12-10 — `onAddLocation` payload & who builds `SavedLocation`
+
+- **Did:** Defined the payload of `onAddLocation` and where the full `SavedLocation` is constructed. No code written yet.
+- **Options considered:** Pass the whole search result vs only the fields needed; build `SavedLocation` in `SearchResult` vs in `useSavedLocations`.
+- **Decision & justification:** Pass an `AddLocationInput` (name, latitude, longitude, units, weather) rather than the whole search result: "only the data required to create a saved location, together with the selected units." `useSavedLocations` builds the full `SavedLocation` (generated `id`, `status: 'success'` because weather is already present), so `SearchResult` doesn't need to know the stored shape.
+- **Concepts explained:** —
+- **TODO:** The draft `AddLocationInput.weather.fetchedAt` is a `string`, but `SavedLocation` requires a `number`; consider deriving the input type from `SavedLocation` instead of re-declaring the fields; decide where `crypto.randomUUID()` is called if the update logic must stay pure.
+
+## 2026-12-10 — Temperature units: round trip resolved
+
+- **Did:** Resolved the °F → °C → °F tension logged earlier.
+- **Options considered:** Follow Feature 3 literally (request in the selected units) vs always request °C and convert only at render.
+- **Decision & justification:** Follow the explicit Feature 3 requirement: request in the selected units, then normalize to °C for storage without rounding (68.3 °F → ≈20.1666667 °C → ≈68.3 °F). "We only round when displaying the value. This avoids unnecessary precision loss"; tiny floating-point differences won't affect the displayed value.
+- **Concepts explained:** Floating-point round-trip error; rounding at the display boundary only.
+- **TODO:** —
+
+## 2026-12-10 — Deriving `AddLocationInput` & generating ids outside the update logic
+
+- **Did:** Revised the `onAddLocation` payload type and decided where ids are generated. No code written yet.
+- **Options considered:** Re-declare the fields vs derive from `SavedLocation` with a utility type (`Pick` / `Omit`); generate the id inside the update logic vs before it.
+- **Decision & justification:** Define `AddLocationInput` with `Omit<SavedLocation, …>` — "we should derive it from `SavedLocation` instead of duplicating its fields" (this also fixes the `fetchedAt` type mismatch). Generate the id with `crypto.randomUUID()` in `useSavedLocations` before the update, because "`crypto.randomUUID()` is non-deterministic. Calling it inside a reducer would make the reducer impure and harder to test."
+- **Concepts explained:** Pure functions and determinism; TypeScript utility types (`Pick`, `Omit`).
+- **TODO:** Which keys to omit; `weather` is optional on `SavedLocation` but should be required on add. The student's wording ("before dispatching the action") assumes `useReducer`, but that decision is still formally Deferred.
+
+## 2026-12-10 — `useState` vs `useReducer`: decided
+
+- **Did:** Settled the decision deferred earlier and listed the collection's transitions. No code written yet.
+- **Options considered:** `useState` vs `useReducer` for `SavedLocation[]` plus the per-item fetch lifecycle. Criteria: consistency of add/remove/refetch, expressing the per-item `idle → loading → success/error` lifecycle, unit-testing the update logic in isolation. Reading: `docs/hooks.md` → _Basic Hooks_ / _Advanced Hooks_.
+- **Decision & justification:** `useReducer`, with actions `ADD_LOCATION`, `REMOVE_LOCATION`, `FETCH_START`, `FETCH_SUCCESS`, `FETCH_ERROR`: "these are multiple related state transitions, several of which update individual items within a collection. A reducer centralizes those transitions in one predictable, pure and independently testable function."
+- **Concepts explained:** Mapping a transition list onto reducer actions.
+- **TODO:** Check whether the list is complete (e.g. an item persisted as `loading` across a reload).
+
+## 2026-12-10 — `AddLocationInput` field ownership
+
+- **Did:** Assigned each `SavedLocation` field to the caller or to `useSavedLocations`. No code written yet.
+- **Options considered:** For each field: does the caller supply it, or does the hook set it?
+- **Decision & justification:** Caller supplies `name`, `latitude`, `longitude`, `units`, `weather`; `useSavedLocations` sets `id`, `status`, `error`. The type omits `id | status | error | weather` from `SavedLocation`, then intersects with `{ weather: NonNullable<SavedLocation['weather']> }`, so `weather` becomes required — "this preserves the original types, including `fetchedAt: number`, without duplicating them."
+- **Concepts explained:** `NonNullable<T>` and indexed access types (`SavedLocation['weather']`); intersection with `&`.
+- **TODO:** The draft type is syntactically broken (`Omit<` is never closed, so `&` lands inside the key union); fix it when the type is written.
+
+## 2026-12-10 — Tooling check (Feature 1)
+
+- **Did:** Student ran the toolchain on the starter: `pnpm install` (up to date), `pnpm lint` (0 warnings, 0 errors), `pnpm format` (all files formatted), `pnpm test` (1/1 passing), `pnpm dev` (Vite serving on :5173).
+- **Options considered:** —
+- **Decision & justification:** — (verification only, no design choice)
+- **Concepts explained:** —
+- **TODO:** Stray `package-lock.json` in a pnpm-only repo; `setupFiles` (`./vitest.setup.ts`) vs planned `src/test/setup.ts`; the starter's colocated `src/App.test.tsx` vs the chosen `src/test/` layout; coverage treatment of non-`*.test.*` helpers under `src/test/`; prove the Husky pre-commit hook fires.
+
+## 2026-12-10 — Stray `package-lock.json`
+
+- **Did:** Student identified the cause (they ran `npm install` in a pnpm project) and chose how to handle the file.
+- **Options considered:** Delete the file only vs delete it and add it to `.gitignore`. Criteria: whether `git status` should surface a wrong-package-manager mistake or hide it, and whether either option fixes the cause.
+- **Decision & justification:** Delete `package-lock.json` and leave `.gitignore` unchanged: "I want git status to show an accidental npm lockfile because it helps detect when someone uses the wrong package manager. Ignoring it would hide the symptom without fixing the cause." The fix is to use pnpm and rely on the existing `preinstall` guard. `pnpm-lock.yaml` stays committed "because it ensures that everyone installing the project gets the same dependency versions."
+- **Concepts explained:** The purpose of a committed lockfile (reproducible installs); `.gitignore` already present in the starter.
+- **TODO:** Student to delete the file.
+
+## 2026-12-10 — Aligning the starter with the `src/test/` layout
+
+- **Did:** Planned how to move the starter's test files into the chosen separate test tree. Not applied yet.
+- **Options considered:** Keep the starter's root `vitest.setup.ts` and colocated `src/App.test.tsx` vs move both into `src/test/`.
+- **Decision & justification:** Move `vitest.setup.ts` → `src/test/setup.ts` and point `setupFiles` at it, because "we should have one setup file, not two". Move `src/App.test.tsx` into `src/test/` so the starter matches the separate-tree choice.
+- **Concepts explained:** —
+- **TODO:** `tsconfig.json` `include` also lists `vitest.setup.ts`; the proposed `src/test/components/App.test.tsx` doesn't mirror the planned `src/app/App.tsx`; relative imports in the moved test; `src/test/setup.ts` is not a `*.test.*` file, so the current coverage `exclude` would count it.
+
+## 2026-12-10 — Coverage exclude for `src/test/`
+
+- **Did:** Decided how test-support files are treated in coverage. Not applied yet.
+- **Options considered:** Rely on the existing `**/*.test.{ts,tsx}` pattern vs also exclude the whole test directory.
+- **Decision & justification:** Add `'src/test/**'` to `coverage.exclude`, because helper files like `setup.ts`, `mocks/weatherData.ts` and `utils/renderWithProviders.tsx` "aren't named `*.test.ts` or `*.test.tsx`. They could therefore be included in the coverage report and potentially lower the coverage percentage."
+- **Concepts explained:** Coverage include/exclude globs measure product code, not test support code.
+- **TODO:** The draft `exclude` lists only two entries; keep the starter's existing ones (`src/main.tsx`, `src/vite-env.d.ts`, `**/*.config.*`). Earlier open items: `tsconfig.json` include, mirror path for `App.test.tsx`, the moved test's import path.
+
+## 2026-12-10 — End of session: decision points status
+
+- **Did:** Planning session only, with no feature code written. The component sketch, state ownership and data flow are agreed; the tooling is verified.
+- **Options considered:** Reconciled the task's decision points against this log.
+- **Decision & justification:**
+  - `useState` vs `useReducer`: decided (`useReducer`, see entry above).
+  - Custom-hook boundary: decided (`useWeatherSearch`, `useSavedLocations`, plus `useLocalStorage`).
+  - `useEffect` correctness: placement decided; edge cases open (repeat submit of the same query, persisted `loading` after reload, abort on remove, StrictMode double-run).
+  - Error Boundary design: placement decided; fallback, recovery/reset and logging open.
+  - Testing strategy (what to test, user-visible behavior vs implementation detail, how to mock the network): Unresolved (not student's call). Only file location was covered this session; the rest was not yet asked.
+- **Concepts explained:** —
+- **TODO (next session):** Delete `package-lock.json` (still present); apply the `src/test/` migration (setup file, `tsconfig.json` include, `App.test.tsx` mirror path + import, coverage `exclude` keeping existing entries) and verify with `pnpm test` / `pnpm coverage`; prove the Husky pre-commit hook fires; then Feature 2, starting with the two `useState` calls in `WeatherSearch`.
+
+## 2026-12-11 — Test migration, part 1
+
+- **Did:** Student deleted `package-lock.json` and moved `src/App.test.tsx` → `src/test/app/App.test.tsx`, updating the import to `../../App`. `pnpm test` passes (1/1); `pnpm coverage` reports 100% on `App.tsx`.
+- **Options considered:** — (applying earlier decisions)
+- **Decision & justification:** Test path `src/test/app/` mirrors the planned `src/app/App.tsx` location, per the earlier decision to keep a separate test tree.
+- **Concepts explained:** —
+- **TODO:** `App.tsx` still lives at `src/App.tsx`, so the import will change when it moves to `src/app/`; setup file not yet moved (`vitest.setup.ts`, `setupFiles`, `tsconfig.json` include); `src/test/**` not yet in coverage `exclude`; a test failure appeared before the passing run (cause not yet discussed).
+
+## 2026-12-11 — Test migration, part 2
+
+- **Did:** Student moved `vitest.setup.ts` → `src/test/setup.ts`, pointed `setupFiles` at it, removed the now-redundant `vitest.setup.ts` entry from `tsconfig.json` `include` (`"src"` covers it), and appended `'src/test/**'` to coverage `exclude` while keeping the existing entries. Reviewed the diff: all four changes are correct. `pnpm test` and `pnpm coverage` pass (100% on `App.tsx`).
+- **Options considered:** — (applying earlier decisions)
+- **Decision & justification:** As logged in "Aligning the starter with the `src/test/` layout" and "Coverage exclude for `src/test/`".
+- **Concepts explained:** —
+- **TODO:** Confirm `pnpm format` and `pnpm lint` pass after the config edits (the longer `exclude` line may need reformatting); stronger reason for excluding `src/test/**`; cause of the earlier test failure; prove the Husky pre-commit hook fires.
+
+## 2026-12-11 — Coverage exclude: refined justification
+
+- **Did:** The student restated the reason for excluding `src/test/**`. They also explained the earlier test failure as a typo, since fixed.
+- **Options considered:** —
+- **Decision & justification:** "Code coverage should measure how thoroughly our application code is tested, not how much of our testing infrastructure gets executed." Setup, mocks and render helpers "are not part of the application functionality"; including them "would distort the coverage metrics."
+- **Concepts explained:** —
+- **TODO:** Confirm `pnpm format` / `pnpm lint` after the config edits; prove the Husky pre-commit hook fires.
+
+## 2026-12-11 — Planning the Husky pre-commit check
+
+- **Did:** After the config edits, `pnpm format` and `pnpm lint` are clean. The student read `.husky/pre-commit` (`pnpm verify:harness`, `pnpm lint`, `pnpm format`), correctly read `git status` columns (index vs working tree; `R` / `RM` = staged renames), and planned a throwaway mis-format of `App.tsx` to prove the hook blocks a commit.
+- **Options considered:** Clearing the already-staged renames before the experiment: (A) unstage with `git restore --staged`, or (B) commit the finished migration first as its own commit, which also shows the hook passing. Criteria: a clean index with the least fiddling, whether the migration deserves its own commit, and the strength of evidence (fail only vs pass then fail).
+- **Decision & justification:** Option B, commit the migration first "as a separate, meaningful change", with the message `test: reorganize test structure and setup`.
+- **Concepts explained:** Git status columns (index vs working tree); staged renames; scoping a commit to one change.
+- **TODO:** Decide which files belong in the migration commit; open question: does `oxfmt --check .` check staged content or the working tree?
