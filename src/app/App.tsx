@@ -1,3 +1,5 @@
+import { WeatherSearch } from '../features/weather-search/WeatherSearch';
+
 /**
  * Placeholder starting point.
  *
@@ -9,12 +11,15 @@
 export function App() {
   return (
     <main>
-      <h1>Weather Dashboard — start here</h1>
-      <p>
-        Open <code>TASK.md</code> for the requirements, then work through them with your AI
-        assistant as a coach (see <code>CLAUDE.md</code>). Log every decision in{' '}
-        <code>CHANGELOG.md</code>.
-      </p>
+      <h1>Weather Dashboard</h1>
+      <div className="dashboard-layout">
+        <WeatherSearch />
+
+        <section className="results-area" aria-labelledby="results-title">
+          <h2 id="results-title">Weather results</h2>
+          <p>Search for a city to see its current weather.</p>
+        </section>
+      </div>
     </main>
   );
 }
