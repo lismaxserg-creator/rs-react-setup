@@ -339,3 +339,44 @@
 - **Decision & justification:** — (commit of earlier work)
 - **Concepts explained:** —
 - **TODO:** Feature 4: action types and a pure reducer for saved locations; reasons still owed from the previous entry.
+
+## 2026-12-12 — `useWeatherSearch` refactor: justifications provided
+
+- **Did:** The student supplied the reasons owed in "`useWeatherSearch` review fixes".
+- **Options considered:** As in that entry.
+- **Decision & justification:**
+  - Extracting the async sequence: "it contains no React logic and can be tested independently without `renderHook`, keeping the hook focused on state management and lifecycle."
+  - Discriminated union: "search states are mutually exclusive. It prevents impossible combinations, such as loading and error being active simultaneously, and allows TypeScript to narrow the available data based on the status."
+  - Dropping the `TypeError` branch: "it can represent both network failures and programming bugs. Showing a connection error for an internal bug would be misleading." Plan: a dedicated `NETWORK_ERROR` code for actual fetch failures, and a generic message for unexpected errors.
+- **Concepts explained:** —
+- **TODO:** Implement `NETWORK_ERROR` without turning an `AbortError` into a network error; Feature 4 design questions (action payloads, per-case updates, removed-id/duplicate edge cases, persisted `loading`, immutable array updates).
+
+## 2026-12-12 — Feature 4: saved-locations reducer design
+
+- **Did:** Designed the types, action union and per-action rules for the saved-locations reducer. No code written yet.
+- **Options considered:** Action payloads; per-case field updates; behavior for actions on a removed id; duplicate policy and where it is enforced; restoring a persisted `loading` status; immutable array operations. Reading: `docs/hooks.md` → _Advanced Hooks_ (`useReducer`).
+- **Decision & justification:**
+  - Types live in `src/features/saved-locations/savedLocations.types.ts`: `SavedLocation` (matching the spec), `AddLocationPayload` (derived with `Omit` + required `weather`, `status: 'success'`, because "we only add a city after a successful search"), and `SavedLocationsAction` as a discriminated union: `ADD_LOCATION` (payload), `REMOVE_LOCATION` / `FETCH_START` (id), `FETCH_SUCCESS` (`{ id, weather }`), `FETCH_ERROR` (`{ id, error }`).
+  - Per-action rules: ADD → `success` with initial weather; REMOVE → item removed; FETCH_START → `loading`, keep old weather, clear error; FETCH_SUCCESS → `success`, new weather, clear error; FETCH_ERROR → `error`, keep old weather, set error. Old weather is kept so that "the user can still see the last successfully fetched weather, alongside the error message", rather than "making the card empty."
+  - FETCH_SUCCESS / FETCH_ERROR for a missing id return the state unchanged: "we must not recreate the deleted location."
+  - Duplicates are disallowed regardless of units, identified by latitude + longitude. "The reducer should enforce this invariant because it is responsible for maintaining the collection"; the hook may also check, to give friendly feedback.
+  - On hydration from `localStorage`, `loading` → `idle`, because "the previous network request no longer exists after a page reload." This lives in the persistence/hydration layer, not the reducer.
+  - Immutability: add with `[...state, item]`, remove with `filter()`, update with `map()`; never `push`, `splice` or direct assignment.
+- **Concepts explained:** —
+- **TODO:** Who sets `status: 'success'` on add (payload vs reducer); how `AddLocationPayload` (with `id`) relates to the earlier `AddLocationInput` (without `id`); where exactly hydration normalization runs, given that `useLocalStorage` is generic (e.g. `useReducer`'s lazy init argument); `NETWORK_ERROR` vs `AbortError` still open; item 6 left blank.
+
+## 2026-12-12 — Feature 4: reducer implementation (review)
+
+- **Did:** Student wrote `savedLocations.types.ts` (as designed) and `savedLocations.reducer.ts`: one exhaustive `switch` over the action union, with helpers `addLocation` (duplicate check by latitude + longitude, returns the same state reference on a duplicate), `removeLocation` and `updateLocation` (both return the same reference when the id is missing; otherwise `filter` / `map`), and `clearError` (copies, then deletes `error` on the copy). All four checks pass (lint, format, test, build). Reviewed: pure, immutable, and matches every rule in the design entry.
+- **Options considered:** —
+- **Decision & justification:** — (implements the logged design)
+- **Concepts explained:** Returning the same state reference for a no-op lets React skip a re-render; an exhaustive `switch` over a discriminated union needs no `default`.
+- **TODO:** Still unanswered: payload vs reducer setting `status: 'success'`; `AddLocationInput` vs `AddLocationPayload`. Not yet started: hydration normalization in `useSavedLocations`; `NETWORK_ERROR`; testing strategy (what to test, how to mock the network; Unresolved so far).
+
+## 2026-12-12 — Feature 4 reducer committed
+
+- **Did:** Committed `88e39c7 feat: add saved locations reducer and types`. The commit was run by the assistant at the student's request; the student gave no message, so the assistant wrote it. The pre-commit hook passed.
+- **Options considered:** Testing strategy presented: when to write tests (now vs at the end), behavior vs implementation detail, and mocking the network (`vi.fn` / `vi.spyOn(globalThis, 'fetch')` vs MSW; criteria: setup cost, realism, reuse). Reading: `docs/README.md` → Vitest / RTL links.
+- **Decision & justification:** Testing strategy: awaiting the student's choice.
+- **Concepts explained:** —
+- **TODO:** Testing strategy decision; payload `status` question; `useSavedLocations` with hydration; `NETWORK_ERROR`.
