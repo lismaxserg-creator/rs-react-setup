@@ -469,5 +469,35 @@
   - Silent storage failures "can mislead users into thinking their locations were saved"; the plan is an eventual non-blocking warning, via a boolean from `save` or an error callback.
   - `key` must remain stable for the hook's lifetime (the snapshot is read once while `save` follows `[key]`); not a practical risk here because `STORAGE_KEY` is a module constant, but it should be documented.
 - **Concepts explained:** Lazy `useState` initializers; render purity vs effects; memoized callbacks as effect dependencies.
-- **Committed:** `ccfcf15 feat(saved-locations): add persisted locations hook` (message chosen by the student, commit run by the assistant at their request; the pre-commit hook passed).
+- **Committed (see next entries):** `ccfcf15 feat(saved-locations): add persisted locations hook` (message chosen by the student, commit run by the assistant at their request; the pre-commit hook passed).
 - **TODO:** Superseded by the items below; tests for `useLocalStorage`, the guard and `useSavedLocations`; wire into `App` with `SavedLocations` / `SavedLocationCard`.
+
+## 2026-12-12 — Feature 4: saved-locations UI wiring design
+
+- **Did:** Designed how `App` connects `useSavedLocations` to the UI, the Add flow, the card's refetch effect, shared error messages and temperature formatting. Added `'NETWORK_ERROR'` to `WeatherApiErrorCode` (type only so far). No UI code written yet.
+- **Options considered:** Props for `WeatherSearch` / `SavedLocations`; building `AddLocationInput`; where duplicate feedback lives; the card effect's dependencies; where shared error mapping lives; duplicated vs extracted temperature formatting.
+- **Decision & justification:**
+  - `WeatherSearch` gets `onAddLocation(location: AddLocationInput) => boolean`. `SavedLocations` gets `locations`, `onRemoveLocation`, `onRefetchLocation`, `onFetchSuccess`, `onFetchError`.
+  - `SearchResult` builds `AddLocationInput` from `state.result` field by field, "because `AddLocationInput` describes exactly what the collection needs."
+  - Duplicate feedback state lives in `WeatherSearch` (`true` → added confirmation, `false` → "This location is already saved."; cleared on a new search), passed to `SearchResult` as a prop. "This keeps the collection hook independent of UI messages."
+  - Card effect depends on `[id, latitude, longitude, units, status, onFetchSuccess, onFetchError]` and returns early unless `status === 'loading'`: "`status` determines whether a request should start … id, coordinates and units identify the request … callback references are dependencies because the effect uses them."
+  - Move `getErrorMessage` to `src/utils/weatherError.ts` as `getWeatherErrorMessage(error: unknown)`, shared by search and cards, which "prevents slightly different error messages from appearing in different parts of the application."
+  - Extract `formatTemperature(tempC, units)` into `src/utils/temperature.ts`.
+- **Concepts explained:** —
+- **TODO:** `NETWORK_ERROR` is declared but never thrown or mapped. The `fetch` rejection must be wrapped in `fetchJson` without turning an `AbortError` into `NETWORK_ERROR` (still unanswered), plus a message in the shared mapper.
+
+## 2026-12-12 — Step 1: `NETWORK_ERROR`, shared error mapper, `formatTemperature` (review)
+
+- **Did:** Student wrapped `fetch` in `fetchJson`: on rejection it rethrows unchanged when `signal.aborted` or the error is an `AbortError`, and otherwise throws `WeatherApiError('NETWORK_ERROR', …)`. Moved the mapper to `src/utils/weatherError.ts` as `getWeatherErrorMessage` (adding a `NETWORK_ERROR` message) and used it in `useWeatherSearch`. Added `formatTemperature(tempC, units)` and used it in `SearchResult`. Wrote tests: `src/test/services/weatherApi.test.ts` (network error, abort preserved with an aborted signal and with an `AbortError` alone, using `vi.spyOn(globalThis, 'fetch')`), `src/test/utils/temperature.test.ts`, `src/test/utils/weatherError.test.ts` (`it.each` over all codes plus the generic case). All checks pass: lint, format, build, 23/23 tests. Global coverage is 56% statements; `weatherApi.ts` is at 38%.
+- **Options considered:** —
+- **Decision & justification:** — (implements logged decisions)
+- **Concepts explained:** Rethrowing aborts before wrapping errors; `it.each` for table-driven tests.
+- **TODO:** `isAbortError` is now duplicated (`weatherApi.ts` and `useWeatherSearch.ts`); new tests import from `vitest` explicitly while the reducer test relies on globals, so pick one style; `weatherApi.ts` happy-path / `HTTP_ERROR` / `INVALID_RESPONSE` / `CITY_NOT_FOUND` tests still to come; commit message from the student.
+
+## 2026-12-12 — Step 1 committed
+
+- **Did:** Student extracted `isAbortError` to `src/utils/isAbortError.ts` (used by `weatherApi.ts` and `useWeatherSearch.ts`) and removed explicit `vitest` imports from the new tests (relying on `globals: true`). All checks pass (lint, format, build, 23/23 tests). Committed `d27b608 feat(weather-api): add NETWORK_ERROR and shared error mapper` (9 files; message and single-commit choice by the student, commit run by the assistant at their request). The pre-commit hook passed.
+- **Options considered:** Duplicated `isAbortError` vs a shared util; explicit `vitest` imports vs globals; one commit vs several.
+- **Decision & justification:** Shared `src/utils/isAbortError.ts`; globals-only test style for consistency with the existing reducer test; one `feat` commit for this groundwork. Remaining `weatherApi.ts` tests go in a separate `test:` commit.
+- **Concepts explained:** —
+- **TODO:** `weatherApi.ts` tests (happy path, `HTTP_ERROR`, `INVALID_RESPONSE`, `CITY_NOT_FOUND`); step 2: `App` wiring, Add button, duplicate feedback.
