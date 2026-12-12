@@ -1,16 +1,47 @@
-import { useState, type FormEvent } from 'react';
+import { useCallback, useState, type FormEvent } from 'react';
+import type { AddLocationInput } from '../saved-locations/savedLocations.types';
 import type { Units } from '../../types/weather.types';
 import { SearchResult } from './SearchResult';
 import { UnitsSelector } from './UnitsSelector';
 import { useWeatherSearch } from './useWeatherSearch';
 
-export function WeatherSearch() {
+type WeatherSearchProps = {
+  onAddLocation: (location: AddLocationInput) => boolean;
+};
+
+function useAddLocationFeedback(onAddLocation: WeatherSearchProps['onAddLocation']) {
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  const handleAddLocation = useCallback(
+    (location: AddLocationInput): void => {
+      const wasAdded = onAddLocation(location);
+
+      setFeedback(
+        wasAdded
+          ? `${location.name} was added to saved locations.`
+          : `${location.name} is already in your saved locations.`,
+      );
+    },
+    [onAddLocation],
+  );
+
+  const clearFeedback = useCallback((): void => {
+    setFeedback(null);
+  }, []);
+
+  return { feedback, handleAddLocation, clearFeedback };
+}
+
+export function WeatherSearch({ onAddLocation }: WeatherSearchProps) {
   const [searchText, setSearchText] = useState('');
   const [units, setUnits] = useState<Units>('metric');
   const searchState = useWeatherSearch();
   const { search } = searchState;
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const { feedback, handleAddLocation, clearFeedback } = useAddLocationFeedback(onAddLocation);
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
+    clearFeedback();
     search(searchText, units);
   };
 
@@ -38,7 +69,7 @@ export function WeatherSearch() {
         </form>
       </section>
 
-      <SearchResult state={searchState} />
+      <SearchResult state={searchState} onAddLocation={handleAddLocation} addFeedback={feedback} />
     </>
   );
 }

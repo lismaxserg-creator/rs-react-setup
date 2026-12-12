@@ -1,11 +1,14 @@
+import type { AddLocationInput } from '../saved-locations/savedLocations.types';
 import { formatTemperature } from '../../utils/temperature';
 import type { SearchState } from './useWeatherSearch';
 
 type SearchResultProps = {
   state: SearchState;
+  onAddLocation: (location: AddLocationInput) => void;
+  addFeedback: string | null;
 };
 
-export function SearchResult({ state }: SearchResultProps) {
+export function SearchResult({ state, onAddLocation, addFeedback }: SearchResultProps) {
   return (
     <section
       className="results-area"
@@ -27,6 +30,23 @@ export function SearchResult({ state }: SearchResultProps) {
           <p>{formatTemperature(state.result.weather.tempC, state.result.units)}</p>
 
           <p>Weather code: {state.result.weather.code}</p>
+
+          <button
+            type="button"
+            onClick={() =>
+              onAddLocation({
+                name: state.result.name,
+                latitude: state.result.latitude,
+                longitude: state.result.longitude,
+                units: state.result.units,
+                weather: state.result.weather,
+              })
+            }
+          >
+            Add to saved locations
+          </button>
+
+          {addFeedback && <output>{addFeedback}</output>}
         </article>
       )}
     </section>
