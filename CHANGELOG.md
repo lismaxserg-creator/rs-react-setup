@@ -302,3 +302,40 @@
 - **Decision & justification:** — (commit of earlier decisions)
 - **Concepts explained:** `pnpm build` (`tsc`) catches type errors that lint and format don't.
 - **TODO:** Next: `useWeatherSearch` (search state, effect with `AbortController`, `AbortError` handling, code → message mapping), then loading/error UI and removing the `console.log`.
+
+## 2026-12-12 — Feature 3/6: `useWeatherSearch` design
+
+- **Did:** Designed the search hook. No code written yet. (Decision log committed as `86da0c1`.)
+- **Options considered:** Hook return shape; what triggers the effect; separate `useState` calls vs one state object for result/loading/error; `catch` handling per error kind; effect cleanup. Reading: `docs/hooks.md` → _Basic Hooks_ (`useEffect`).
+- **Decision & justification:**
+  - Result type `WeatherSearchResult = { name, latitude, longitude, weather: Weather }`.
+  - Submit calls `search(city, units)`, which sets a `searchRequest` state; the effect depends on `[searchRequest]` and returns early when it is empty. Re-submitting the same city refetches, "because maybe the user want[s] to take updated information about the weather."
+  - One state object `{ result, isLoading, error }`, because "these three values are interrelated. When a new search begins, we simultaneously clear the old result and the error, and enable the loading indicator."
+  - `catch`: `AbortError` → return silently (no message). `WeatherApiError` by code: `CITY_NOT_FOUND` → "City not found. Check the spelling and try again."; `HTTP_ERROR` → "Couldn't load the weather. Please try again."; `INVALID_RESPONSE` → "Unexpected response from the weather service." Any other error → a generic message.
+  - Cleanup: an `AbortController` is created inside the effect, its `signal` is passed to the API calls, and cleanup calls `controller.abort()`.
+- **Concepts explained:** —
+- **TODO:** Full return type (state + `search`); the type of `searchRequest`, and why re-submitting the same city only refetches if it is a new object reference; the text of the generic message; whether `{ result, isLoading, error }` can represent impossible combinations; where whitespace validation lives (component vs hook).
+
+## 2026-12-12 — Feature 3/6: `useWeatherSearch` first implementation (review)
+
+- **Did:** Student wrote `useWeatherSearch` (`searchRequest` object state drives the effect; one `{ result, isLoading, error }` state; `AbortController` per run, `signal.aborted` checks after each await, `isAbortError` guard, cleanup `controller.abort()`; `getErrorMessage` maps `WeatherApiError` codes, `TypeError` → connection message, otherwise "Something went wrong. Please try again."; whitespace validation in the hook → "Please enter a city name."; returns `{ ...state, search }`). Added `SearchResult` (loading `role="status"`, error `role="alert"`, temperature converted for display with `toFixed(1)`, empty-state hint). Removed the `console.log` and the placeholder results section from `App`. Checks: format ✅, test ✅, build ✅, lint ❌ (error `jsx-a11y(prefer-tag-over-role)` on `role="status"`; `max-lines-per-function` warnings on the hook (88) and the effect callback (52)).
+- **Options considered:** Review raised: the lint failures; `SearchResult` rendered inside the `<form>` (button default `type="submit"` once Add exists; nested sections; results no longer a separate area from search); `TypeError` also covers programming bugs, not only network failures; the impossible-state question still unanswered.
+- **Decision & justification:** See next entry.
+- **Concepts explained:** New object per submit → `Object.is` sees a new dependency → the effect reruns (same-city refetch works).
+- **TODO:** Make lint clean; resolve the review points above.
+
+## 2026-12-12 — Feature 3/6: `useWeatherSearch` review fixes
+
+- **Did:** Student refactored the hook. `loadSearchResult(request, signal)` (geocode → forecast → result, no React), `startSearch` (validation + state reset) and `executeSearch` (try/catch + abort checks) moved outside the hook, so the effect only creates the controller, calls `executeSearch`, and aborts in cleanup. Replaced `{ result, isLoading, error }` with a discriminated union `SearchState` (`idle | loading | success | error`). Removed the `TypeError` → "check your connection" branch. Loading message uses `<output>`. `SearchResult` now renders outside the `<form>`, as a sibling results area next to the search section. All four checks pass (lint, format, test, build).
+- **Options considered:** Hook length: (A) extract the async sequence outside the hook, (B) extract `search`, (C) compress code. Criteria: React-free parts, testing without `renderHook`, fixing the cause. Also: boolean fields vs a `status` union; keeping vs dropping the `TypeError` message; `role="status"` vs `<output>`; results inside vs outside the form.
+- **Decision & justification:** Declined by student. Applied option A (plus extracting `startSearch`), a `status` union, dropping the `TypeError` branch, `<output>`, and results outside the form, but gave no one-line reasons. Justification still owed.
+- **Concepts explained:** Discriminated unions make impossible states unrepresentable; `<output>` has the implicit `status` role.
+- **TODO:** Reasons for the choices above; `SearchResult` receives the whole hook return (including `search`) where only state is needed; the raw weather code is shown instead of a readable description.
+
+## 2026-12-12 — Feature 3 committed
+
+- **Did:** Committed `4dd8564 feat: add weather search hook with loading and error states` (`App.tsx`, `SearchResult.tsx`, `WeatherSearch.tsx`, `useWeatherSearch.ts`). The commit was run by the assistant at the student's request; the student gave no message this time, so the assistant wrote it. The pre-commit hook passed.
+- **Options considered:** —
+- **Decision & justification:** — (commit of earlier work)
+- **Concepts explained:** —
+- **TODO:** Feature 4: action types and a pure reducer for saved locations; reasons still owed from the previous entry.
