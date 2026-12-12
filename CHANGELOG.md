@@ -501,3 +501,11 @@
 - **Decision & justification:** Shared `src/utils/isAbortError.ts`; globals-only test style for consistency with the existing reducer test; one `feat` commit for this groundwork. Remaining `weatherApi.ts` tests go in a separate `test:` commit.
 - **Concepts explained:** —
 - **TODO:** `weatherApi.ts` tests (happy path, `HTTP_ERROR`, `INVALID_RESPONSE`, `CITY_NOT_FOUND`); step 2: `App` wiring, Add button, duplicate feedback.
+
+## 2026-12-12 — `weatherApi.ts` tests
+
+- **Did:** Student extended `src/test/services/weatherApi.test.ts` with a `createJsonResponse` helper and tests for: the `geocodeCity` happy path (asserting the URL and the `signal` passed to `fetch`), `CITY_NOT_FOUND` for both a missing and an empty `results` (`it.each`), `HTTP_ERROR` with status, `INVALID_RESPONSE` for a bad list shape and bad city fields, and `fetchCurrentWeather` metric / imperial (`toBeCloseTo` for the °F→°C conversion, the `temperature_unit` param asserted) plus an invalid forecast shape. Uses `vi.useFakeTimers` + `vi.setSystemTime` for a deterministic `fetchedAt`. 32/32 tests pass; `weatherApi.ts` coverage 97% statements / 97% branches (line 60 uncovered); global statements at 76%. Committed `test(weather-api): cover geocoding and forecast responses` (message by the student, commit run by the assistant at their request).
+- **Options considered:** Asserting `fetchedAt` with fake timers vs only checking its type.
+- **Decision & justification:** Fake timers with a fixed system time, so `fetchedAt` is asserted exactly.
+- **Concepts explained:** `toBeCloseTo` for floating-point results.
+- **TODO:** Line 60 of `weatherApi.ts` uncovered; step 2: `App` wiring, Add button, duplicate feedback.
