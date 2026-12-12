@@ -517,3 +517,19 @@
 - **Decision & justification:** — (implements the logged UI wiring design)
 - **Concepts explained:** —
 - **TODO:** Review questions: `fireEvent` vs the planned `userEvent`; mocking the app's own `useWeatherSearch` module vs mocking `fetch` as in the logged strategy; asserting `localStorage` vs visible UI once the list exists. Step 3: `SavedLocations` + `SavedLocationCard`.
+
+## 2026-12-12 — Step 3: `SavedLocations` + `SavedLocationCard` (review)
+
+- **Did:** Student wrote `SavedLocations` (empty-state message; renders a card per location with `key={location.id}`) and `SavedLocationCard` (formatted temperature or "Weather data is unavailable."; loading `<output>`; error `role="alert"`; Refresh button disabled while loading; Remove button). The refetch effect lives in a local `useSavedLocationRefresh` hook: it runs only when `status === 'loading'`, uses deps `[id, latitude, longitude, units, status, onFetchSuccess, onFetchError]`, aborts in cleanup, and a React-free `refreshLocation` reports through `onFetchSuccess` / `onFetchError` with the shared error mapper. `App` wires all `useSavedLocations` callbacks. Checks: lint ✅, format ✅, build ✅, 35/35 tests; global coverage 85% statements / 80% branches (above thresholds); `SavedLocationCard.tsx` is untested at 38%.
+- **Options considered:** —
+- **Decision & justification:** — (implements the logged design)
+- **Concepts explained:** —
+- **TODO:** List semantics (Feature 4 says "displayed as a list": the cards sit in a `<div>`, not `<ul>`/`<li>`); the button's accessible name changes to "Refreshing..." while loading; tests for the card (refetch success / error / remove / abort on unmount); the open test-style questions (`fireEvent` vs `userEvent`, mocking the hook vs `fetch`); commit message from the student.
+
+## 2026-12-12 — Step 3 committed (saved-locations list + tests)
+
+- **Did:** The first commit attempt was blocked by the pre-commit hook: `oxfmt --check .` failed on the _unstaged_ `src/test/app/App.test.tsx`. This answered the earlier open question: the hook checks the working tree on disk, not only staged content. The student then fixed formatting, switched the list to `<ul>`/`<li>` (Feature 4 "displayed as a list"), and kept the city name in the loading text. They added `SavedLocationCard.test.tsx` (semantic list, refresh success, refresh failure keeps the previous temperature and shows an error, remove, abort of an in-flight request on remove; network mocked with `vi.spyOn(globalThis, 'fetch')`) and updated `App.test.tsx` (an added location is asserted in the visible list; the location is restored after remount). An untracked `src.zip` seen during the first attempt is gone. All checks pass; 41/41 tests; global coverage 91% statements / 87% branches; `SavedLocationCard.tsx` 100% statements. Committed `9e85046 feat(saved-locations): add saved locations list` (5 files, components and tests together; message by the student, commit run by the assistant at their request).
+- **Options considered:** Components and tests in one commit vs a separate `test:` commit.
+- **Decision & justification:** One commit; the student asked to "commit our changes" together. No separate reason given.
+- **Concepts explained:** The pre-commit format check reads files on disk, so unstaged changes can block a commit.
+- **TODO:** `fireEvent` vs `userEvent` still open (the new tests use `fireEvent`); Feature 7 (Error Boundary + test button); deploy; README / PR.
