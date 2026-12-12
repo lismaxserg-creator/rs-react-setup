@@ -380,3 +380,55 @@
 - **Decision & justification:** Testing strategy: awaiting the student's choice.
 - **Concepts explained:** —
 - **TODO:** Testing strategy decision; payload `status` question; `useSavedLocations` with hydration; `NETWORK_ERROR`.
+
+## 2026-12-12 — Testing strategy & `ADD_LOCATION` status
+
+- **Did:** Decided the testing strategy (previously Unresolved) and who sets the initial status. No code changed yet.
+- **Options considered:** Test timing (per piece now vs all at the end); behavior vs implementation detail; network mocking with `vi.spyOn(globalThis, 'fetch')` / `vi.fn()` vs MSW (criteria: setup cost, realism, reuse). Status on add: carried in the payload vs set by the reducer. Reading: `docs/README.md` → Vitest / RTL links.
+- **Decision & justification:**
+  - Write tests now, piece by piece, "making failures easier to isolate and preventing bugs from accumulating."
+  - Behavior = "what the user can observe through interactions and the resulting UI, such as submitting a search and seeing weather or an error message"; not asserted: "how many times `useState` or `useEffect` was called."
+  - Mock with `vi.spyOn` on `fetch`, because "it requires less setup and is sufficient for testing our two API endpoints, HTTP errors and network failures … without introducing an additional dependency." MSW "becomes more valuable when an application has many API integrations and needs shared network handlers across a large test suite."
+  - The reducer assigns `status: 'success'` on `ADD_LOCATION`; the payload carries only the location data and id, "preventing callers from providing an inconsistent initial status."
+- **Concepts explained:** —
+- **TODO:** Remove `status` from `AddLocationPayload` and set it in `addLocation`; write the reducer tests first; restore spies between tests.
+
+## 2026-12-12 — Feature 8: reducer tests (first pass, review)
+
+- **Did:** Student split the payload types (`AddLocationInput` without `id`, `AddLocationPayload = AddLocationInput & { id }`, no `status`); `addLocation` now sets `status: 'success'` itself. Wrote `src/test/features/saved-locations/savedLocations.reducer.test.ts` with `makeLocation` / `makeAddLocationPayload` fixture helpers and 8 tests: add, append (existing item kept by reference), duplicate blocked (`toBe(state)`), remove, FETCH_START / SUCCESS / ERROR (status, error, weather preserved, original state unchanged), and missing id → same reference. Results: 9/9 tests pass; reducer coverage 96% statements / 87% branches, with line 22 uncovered. Global thresholds fail, as expected with only the reducer tested. Build ✅; format ❌ (4-space indent in the test file); lint ⚠️ `max-lines-per-function` on the `describe` callback (172 lines).
+- **Options considered:** —
+- **Decision & justification:** — (implements the logged testing strategy)
+- **Concepts explained:** `toBe` (same reference) vs `toEqual` (same structure) for asserting no-op reducer cases.
+- **TODO:** Cover `removeLocation` with a missing id (line 22); fix formatting; resolve the lint warning on long `describe` blocks; `AddLocationInput` is not exported, but `onAddLocation` will need it.
+
+## 2026-12-12 — Lint override for test files
+
+- **Did:** Student added an `overrides` entry in `.oxlintrc.json` that turns off `max-lines-per-function` for `**/*.test.ts` and `**/*.test.tsx`. Lint ✅, build ✅, 9/9 tests pass. Format still ❌ on the reducer test file; reducer line 22 still uncovered.
+- **Options considered:** (A) split tests into nested `describe` blocks per action vs (B) relax the rule for test files via an oxlint override. Criteria: readability of the test output, whether the rule makes sense for test files, and defending a project-wide config change.
+- **Decision & justification:** Option B. Declined by student: no reason given yet. Justification still owed.
+- **Concepts explained:** Oxlint `overrides` scoped by file glob.
+- **TODO:** Reason for B; fix formatting; add a test for `REMOVE_LOCATION` with a missing id.
+
+## 2026-12-12 — Reducer tests: format fixed
+
+- **Did:** Student fixed formatting in the reducer test file. Lint ✅, format ✅, build ✅, 9/9 tests pass. Still 9 tests: there's no `REMOVE_LOCATION` missing-id test yet, so reducer line 22 is still uncovered.
+- **Options considered:** —
+- **Decision & justification:** —
+- **Concepts explained:** —
+- **TODO:** Add the missing-id remove test; reason for the lint override (option B) still owed; commit message from the student.
+
+## 2026-12-12 — Lint override: justification provided
+
+- **Did:** The student supplied the reason owed for option B (test-file override of `max-lines-per-function`).
+- **Options considered:** As in "Lint override for test files".
+- **Decision & justification:** "Large `describe` blocks are standard practice in tests. Grouping tests by scenarios makes them easier to understand. The 50-line limit is useful for production functions, but isn't always suitable for test suites. The rest of Oxlint's rules will continue to apply: typing, potential errors, unused variables, and so on."
+- **Concepts explained:** —
+- **TODO:** Missing-id remove test; commit message and split (lint config vs tests).
+
+## 2026-12-12 — Reducer tests complete & committed
+
+- **Did:** Student added the `REMOVE_LOCATION` missing-id test (10/10 tests pass). Reducer coverage: 100% statements / 93% branches; the one uncovered branch (line 37) is the `map` branch for a non-matching item. All checks pass. Committed in two commits, with messages and split chosen by the student: `82856b6 chore(oxlint): relax max-lines-per-function for test files` and `fa707b9 refactor(saved-locations): move success status assignment into reducer` (reducer, types, tests). Commits were run by the assistant at the student's request; the pre-commit hook passed.
+- **Options considered:** One commit vs separate commits for the config change and the code/test change.
+- **Decision & justification:** Two commits, separating the tooling change (`chore`) from the reducer change and its tests (`refactor`).
+- **Concepts explained:** Conventional-commit prefixes (`chore`, `refactor`, `test`).
+- **TODO:** Optional: a multi-item update test to cover line 37's branch. Next: `useSavedLocations` (hydration via `useReducer` init, `crypto.randomUUID()` before dispatch, `useLocalStorage`), `NETWORK_ERROR`.
