@@ -509,3 +509,11 @@
 - **Decision & justification:** Fake timers with a fixed system time, so `fetchedAt` is asserted exactly.
 - **Concepts explained:** `toBeCloseTo` for floating-point results.
 - **TODO:** Line 60 of `weatherApi.ts` uncovered; step 2: `App` wiring, Add button, duplicate feedback.
+
+## 2026-12-12 — Step 2: Add-location flow wired
+
+- **Did:** `App` calls `useSavedLocations()` and passes `addLocation` to `WeatherSearch` as `onAddLocation`. `WeatherSearch` wraps it in a local `useAddLocationFeedback` hook (added vs "already in your saved locations" message, cleared on a new submit). `SearchResult` renders an "Add to saved locations" button (`type="button"`) that builds `AddLocationInput` field by field, and shows feedback in an `<output>`. Removed the starter placeholder comment from `App`. Rewrote `App.test.tsx` as integration tests: heading, add → saved to `localStorage` with `id` + `status: 'success'`, duplicate → feedback and no second item, feedback cleared on a new search. These mock `useWeatherSearch` with `vi.mock` and use `fireEvent`. All checks pass; 35/35 tests; **global coverage 90% statements / 87% branches; thresholds now met.** Committed `feat(saved-locations): wire add location flow` (message by the student, commit run by the assistant at their request).
+- **Options considered:** —
+- **Decision & justification:** — (implements the logged UI wiring design)
+- **Concepts explained:** —
+- **TODO:** Review questions: `fireEvent` vs the planned `userEvent`; mocking the app's own `useWeatherSearch` module vs mocking `fetch` as in the logged strategy; asserting `localStorage` vs visible UI once the list exists. Step 3: `SavedLocations` + `SavedLocationCard`.
