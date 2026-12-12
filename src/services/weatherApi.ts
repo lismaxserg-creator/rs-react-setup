@@ -1,5 +1,6 @@
 import type { Units, Weather } from '../types/weather.types';
 import { fahrenheitToCelsius } from '../utils/temperature';
+import { isAbortError } from '../utils/isAbortError';
 
 export type GeocodedCity = {
   name: string;
@@ -18,7 +19,11 @@ type ForecastResponse = {
   };
 };
 
-export type WeatherApiErrorCode = 'HTTP_ERROR' | 'INVALID_RESPONSE' | 'CITY_NOT_FOUND';
+export type WeatherApiErrorCode =
+  | 'HTTP_ERROR'
+  | 'INVALID_RESPONSE'
+  | 'CITY_NOT_FOUND'
+  | 'NETWORK_ERROR';
 
 export class WeatherApiError extends Error {
   public readonly code: WeatherApiErrorCode;
@@ -62,7 +67,17 @@ function isForecastResponse(value: unknown): value is ForecastResponse {
 }
 
 async function fetchJson(url: string, signal: AbortSignal): Promise<unknown> {
-  const response = await fetch(url, { signal });
+  let response: Response;
+
+  try {
+    response = await fetch(url, { signal });
+  } catch (error: unknown) {
+    if (signal.aborted || isAbortError(error)) {
+      throw error;
+    }
+
+    throw new WeatherApiError('NETWORK_ERROR', 'The weather request failed');
+  }
 
   if (!response.ok) {
     throw new WeatherApiError('HTTP_ERROR', `HTTP error: ${response.status}`, response.status);

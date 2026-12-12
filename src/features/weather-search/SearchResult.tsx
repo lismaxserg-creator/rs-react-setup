@@ -1,4 +1,4 @@
-import { celsiusToFahrenheit } from '../../utils/temperature';
+import { formatTemperature } from '../../utils/temperature';
 import type { SearchState } from './useWeatherSearch';
 
 type SearchResultProps = {
@@ -24,13 +24,7 @@ export function SearchResult({ state }: SearchResultProps) {
         <article>
           <h3>{state.result.name}</h3>
 
-          <p>
-            {(state.result.units === 'imperial'
-              ? celsiusToFahrenheit(state.result.weather.tempC)
-              : state.result.weather.tempC
-            ).toFixed(1)}{' '}
-            {state.result.units === 'imperial' ? '°F' : '°C'}
-          </p>
+          <p>{formatTemperature(state.result.weather.tempC, state.result.units)}</p>
 
           <p>Weather code: {state.result.weather.code}</p>
         </article>

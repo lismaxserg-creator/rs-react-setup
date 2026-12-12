@@ -1,11 +1,8 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
-import {
-  fetchCurrentWeather,
-  geocodeCity,
-  WeatherApiError,
-  type GeocodedCity,
-} from '../../services/weatherApi';
+import { fetchCurrentWeather, geocodeCity, type GeocodedCity } from '../../services/weatherApi';
 import type { Units, Weather } from '../../types/weather.types';
+import { getWeatherErrorMessage } from '../../utils/weatherError';
+import { isAbortError } from '../../utils/isAbortError';
 
 export type WeatherSearchResult = GeocodedCity & {
   units: Units;
@@ -26,29 +23,6 @@ export type SearchState =
 const initialState: SearchState = {
   status: 'idle',
 };
-
-function isAbortError(error: unknown): boolean {
-  return (
-    typeof error === 'object' && error !== null && 'name' in error && error.name === 'AbortError'
-  );
-}
-
-function getErrorMessage(error: unknown): string {
-  if (error instanceof WeatherApiError) {
-    switch (error.code) {
-      case 'CITY_NOT_FOUND':
-        return "We couldn't find that city. Check the spelling and try again.";
-
-      case 'HTTP_ERROR':
-        return "Couldn't load the weather. Please try again.";
-
-      case 'INVALID_RESPONSE':
-        return 'The weather service returned unexpected data.';
-    }
-  }
-
-  return 'Something went wrong. Please try again.';
-}
 
 async function loadSearchResult(
   request: SearchRequest,
@@ -116,7 +90,7 @@ async function executeSearch(
 
     setState({
       status: 'error',
-      error: getErrorMessage(error),
+      error: getWeatherErrorMessage(error),
     });
   }
 }
