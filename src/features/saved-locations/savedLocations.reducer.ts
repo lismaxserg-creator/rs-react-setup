@@ -1,6 +1,15 @@
-import type { SavedLocation, SavedLocationsAction } from './savedLocations.types';
+import type {
+  AddLocationPayload,
+  SavedLocation,
+  SavedLocationsAction,
+} from './savedLocations.types';
 
-function addLocation(state: SavedLocation[], location: SavedLocation): SavedLocation[] {
+function addLocation(state: SavedLocation[], payload: AddLocationPayload): SavedLocation[] {
+  const location: SavedLocation = {
+    ...payload,
+    status: 'success',
+  };
+
   const alreadyExists = state.some(
     (item) => item.latitude === location.latitude && item.longitude === location.longitude,
   );

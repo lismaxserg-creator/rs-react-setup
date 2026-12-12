@@ -13,9 +13,12 @@ export type SavedLocation = {
   error?: string;
 };
 
-export type AddLocationPayload = Omit<SavedLocation, 'weather' | 'status' | 'error'> & {
-  weather: Weather;
-  status: 'success';
+export type AddLocationInput = Omit<SavedLocation, 'id' | 'status' | 'error' | 'weather'> & {
+  weather: NonNullable<SavedLocation['weather']>;
+};
+
+export type AddLocationPayload = AddLocationInput & {
+  id: string;
 };
 
 export type SavedLocationsAction =
