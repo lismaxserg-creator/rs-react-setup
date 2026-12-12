@@ -432,3 +432,42 @@
 - **Decision & justification:** Two commits, separating the tooling change (`chore`) from the reducer change and its tests (`refactor`).
 - **Concepts explained:** Conventional-commit prefixes (`chore`, `refactor`, `test`).
 - **TODO:** Optional: a multi-item update test to cover line 37's branch. Next: `useSavedLocations` (hydration via `useReducer` init, `crypto.randomUUID()` before dispatch, `useLocalStorage`), `NETWORK_ERROR`.
+
+## 2026-12-12 — Feature 4/5: `useLocalStorage` & `useSavedLocations` design
+
+- **Did:** Designed the persistence hook and the saved-locations hook. No code written yet.
+- **Options considered:** The `useLocalStorage` contract and handling of corrupt data; how `useReducer` and `useLocalStorage` cooperate (loading, normalizing, saving); the hook's return API; duplicate feedback. Reading: `docs/hooks.md` → _Custom Hooks_; the `useReducer` reference (`init`).
+- **Decision & justification:**
+  - `useLocalStorage<T>(key, initialValue): [T, Dispatch<SetStateAction<T>>]`, used as `useLocalStorage<SavedLocation[]>('saved-locations', [])`. Invalid JSON is removed from storage "so that the next time the app runs, it won't try to read the same invalid JSON again."
+  - Flow: `useLocalStorage` reads the stored data → `useReducer` + `init` normalizes it (`loading` → `idle`) → the reducer is "the single source of truth" → a `useEffect` syncs changes back to `localStorage`.
+  - Return: `{ locations, addLocation(input: AddLocationInput), removeLocation(id), refetchLocation(id) }`.
+  - Duplicates: `addLocation` returns `true` if added and `false` if the location already exists; "the component decides whether to display a message."
+- **Concepts explained:** —
+- **TODO:** With a `useState`-style `useLocalStorage` plus `useReducer`, the list lives in two React states; decide whether that's intended. The refetch flow (card effect reports success/failure) has no function in the return API to dispatch `FETCH_SUCCESS` / `FETCH_ERROR`. Valid JSON with the wrong shape (shape validation on load). How `addLocation` computes its boolean, given that the reducer can't return values.
+
+## 2026-12-12 — Feature 4/5: persistence contract, refetch reporting, stored-data validation
+
+- **Did:** Resolved the open questions from the previous entry. No code written yet.
+- **Options considered:** `useLocalStorage` contract: (A) `useState`-style `[value, setValue]`, mirroring the reducer, vs (B) read once + a save function, holding no React state. Criteria: single source of truth, reuse, re-renders, testability. Refetch reporting: extend the hook API vs move the fetch effect into `useSavedLocations`.
+- **Decision & justification:**
+  - Option B: "the hook reads the data during initialization and provides a function for saving it. It does not store React state itself", which keeps the reducer as the only state.
+  - Keep the fetch in the card, "each card manages its own request and its lifecycle", and extend the API with `onFetchSuccess(id, weather)` / `onFetchError(id, error)`. Flow: Refetch → `refetchLocation` dispatches `FETCH_START` → the card's effect fetches → it reports back → the hook dispatches. Abort in cleanup "if a card is deleted or the request is no longer relevant."
+  - Stored data is treated as `unknown` after `JSON.parse`; a `SavedLocation[]` type guard checks array, objects, field types, valid `units` / `status`, and optional `weather` / `error`. If invalid, return `initialValue` and delete the record: "the same principle of runtime validation … used for the API."
+  - `addLocation` checks for a duplicate against the current `locations` before dispatching (generating the id with `crypto.randomUUID()`) and returns `false` / `true`; "the reducer retains its own duplicate check as an additional safeguard."
+- **Concepts explained:** —
+- **TODO:** The drafted signature `(value: T) => void` returns no stored value, so how does the caller read it? A generic `useLocalStorage<T>` can't know the `SavedLocation[]` guard, so how is validation passed in? Type name `WeatherData` vs the existing `Weather`.
+
+## 2026-12-12 — Feature 4/5: `useLocalStorage`, guard, `useSavedLocations` (review)
+
+- **Did:** Student wrote `src/hooks/useLocalStorage.ts` (generic; takes a `StorageValidator<T>` type-guard parameter; reads once via a lazy `useState` initializer into a snapshot; removes invalid data in an effect; returns `{ initialValue, save }` with a memoized `save`; storage failures are swallowed). Also `savedLocations.guard.ts` (`isSavedLocations` checks the array, every field, the `units` / `status` literals, the optional `weather` / `error`). And `useSavedLocations.ts` (`useReducer(reducer, initialValue, normalizeSavedLocations)`, an effect saving `locations`, `addLocation` with the duplicate check + `crypto.randomUUID()` returning a boolean, `removeLocation`, `refetchLocation`, `onFetchSuccess`, `onFetchError`, split into two helper hooks). All checks pass (lint, format, 10/10 tests, build). This resolves the open contract questions: the value is returned as `initialValue`, and validation is passed in by the caller.
+- **Options considered:** Review asked the student to explain key mechanics (lazy initializer, removal in an effect rather than during render, why `save` is memoized, the SSR / `JSON.stringify` → `undefined` branches, silent storage failures, a changed `key` not being re-read).
+- **Decision & justification:** The student's explanations (in their words):
+  - Lazy initializer: "we don't read and parse localStorage on every render … not a setter, because useReducer owns all subsequent changes; updating this snapshot would create a second source of truth." StrictMode may call it twice, "that's why `readStoredValue` must not modify storage."
+  - Removal in an effect: "React can repeat or abandon a render before committing it … deleting an entry is a mutation, so it belongs in an effect after the render commits."
+  - `useCallback` on `save`: otherwise "the persistence effect … would run after every render and repeatedly serialize and write the same locations."
+  - Defensive checks are kept for generic reuse (SSR / non-browser; `JSON.stringify(undefined)` → `undefined`); both branches need tests or they stay uncovered.
+  - Silent storage failures "can mislead users into thinking their locations were saved"; the plan is an eventual non-blocking warning, via a boolean from `save` or an error callback.
+  - `key` must remain stable for the hook's lifetime (the snapshot is read once while `save` follows `[key]`); not a practical risk here because `STORAGE_KEY` is a module constant, but it should be documented.
+- **Concepts explained:** Lazy `useState` initializers; render purity vs effects; memoized callbacks as effect dependencies.
+- **Committed:** `ccfcf15 feat(saved-locations): add persisted locations hook` (message chosen by the student, commit run by the assistant at their request; the pre-commit hook passed).
+- **TODO:** Superseded by the items below; tests for `useLocalStorage`, the guard and `useSavedLocations`; wire into `App` with `SavedLocations` / `SavedLocationCard`.
