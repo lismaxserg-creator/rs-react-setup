@@ -1,6 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { isSavedLocations } from '../../features/saved-locations/savedLocations.guard';
-import type { SavedLocation } from '../../features/saved-locations/savedLocations.types';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { useWeatherSearch } from '../../features/weather-search/useWeatherSearch';
 import { App } from '../../app/App';
 
@@ -23,22 +21,6 @@ const searchResult = {
   },
 };
 
-function readSavedLocations(): SavedLocation[] {
-  const storedValue = window.localStorage.getItem('saved-locations');
-
-  if (storedValue === null) {
-    return [];
-  }
-
-  const parsedValue: unknown = JSON.parse(storedValue);
-
-  if (!isSavedLocations(parsedValue)) {
-    throw new Error('Stored locations have an invalid shape');
-  }
-
-  return parsedValue;
-}
-
 beforeEach(() => {
   window.localStorage.clear();
   vi.clearAllMocks();
@@ -57,27 +39,19 @@ describe('App saved-location integration', () => {
     expect(screen.getByRole('heading', { name: /weather dashboard/iu })).toBeInTheDocument();
   });
 
-  it('adds the current search result to local storage', async () => {
+  it('adds the current search result and displays it in the saved locations list', () => {
     render(<App />);
 
     fireEvent.click(screen.getByRole('button', { name: /add to saved locations/iu }));
 
-    await waitFor(() => {
-      expect(readSavedLocations()).toHaveLength(1);
-    });
-
-    const [savedLocation] = readSavedLocations();
-
-    expect(savedLocation).toMatchObject({
-      name: searchResult.name,
-      latitude: searchResult.latitude,
-      longitude: searchResult.longitude,
-      units: searchResult.units,
-      weather: searchResult.weather,
-      status: 'success',
-    });
-    expect(savedLocation?.id).toBeTruthy();
     expect(screen.getByRole('status')).toHaveTextContent(/was added to saved locations/iu);
+    const savedLocationsList = screen.getByRole('list', { name: /saved locations/iu });
+
+    expect(savedLocationsList).toBeInTheDocument();
+
+    expect(within(savedLocationsList).getByRole('heading', { name: 'Warsaw' })).toBeInTheDocument();
+    expect(within(savedLocationsList).getByRole('listitem')).toBeInTheDocument();
+    expect(within(savedLocationsList).getByText('18.5 °C')).toBeInTheDocument();
   });
 
   it('shows feedback and does not add a duplicate location', () => {
@@ -94,8 +68,30 @@ describe('App saved-location integration', () => {
     fireEvent.click(screen.getByRole('button', { name: /add to saved locations/iu }));
 
     expect(screen.getByRole('status')).toHaveTextContent(/already in your saved locations/iu);
-    expect(readSavedLocations()).toHaveLength(1);
-    expect(readSavedLocations()[0]?.id).toBe(existingLocation.id);
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    const savedLocationsList = screen.getByRole('list', { name: /saved locations/iu });
+
+    expect(within(savedLocationsList).getByRole('heading', { name: 'Warsaw' })).toBeInTheDocument();
+  });
+
+  it('restores a saved location after the app is mounted again', () => {
+    const { unmount } = render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: /add to saved locations/iu }));
+    expect(
+      within(screen.getByRole('list', { name: /saved locations/iu })).getByRole('heading', {
+        name: 'Warsaw',
+      }),
+    ).toBeInTheDocument();
+
+    unmount();
+    render(<App />);
+
+    expect(
+      within(screen.getByRole('list', { name: /saved locations/iu })).getByRole('heading', {
+        name: 'Warsaw',
+      }),
+    ).toBeInTheDocument();
   });
 
   it('clears add feedback when a new search is submitted', () => {
