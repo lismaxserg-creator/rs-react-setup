@@ -565,3 +565,60 @@
 - **Decision & justification:** —
 - **Concepts explained:** —
 - **TODO:** Open review questions: why `ErrorBoundary` sits in `components/` and `ErrorBoundaryTest` in `features/`; whether `role="alert"` on the fallback was deliberate. Remaining work: deploy + live link, README / PR, `fireEvent` vs `userEvent`.
+
+## 2026-12-13 — Review questions closed (folders, `role="alert"`, `fireEvent`)
+
+- **Did:** No code changes. The student answered the open review questions.
+- **Options considered:** (1) Where `ErrorBoundary` and `ErrorBoundaryTest` live. (2) `role="alert"` on the fallback. (3) `fireEvent` vs `userEvent` (the earlier plan mentioned `userEvent`; the tests use `fireEvent`). Criteria: realism of the simulated interaction vs consistency and simplicity of the existing tests.
+- **Decision & justification:** (1) `ErrorBoundary` is in `components/` as "a generic infrastructure component, not tied to a business feature, that can wrap different parts of the app"; `ErrorBoundaryTest` is in `features/error-boundary/` as "a demo component for checking the boundary, belonging to that feature". (2) `role="alert"` is deliberate: "the fallback appears after a serious render error, so screen readers announce it immediately". (3) Keep `fireEvent`: "we already have a consistent approach, no point switching libraries just for that; a plain click is enough here; `userEvent` would be more useful for text input, keyboard navigation and interaction sequences". This changes the earlier `userEvent` intent.
+- **Concepts explained:** `fireEvent` dispatches a single DOM event; `userEvent` simulates the full interaction sequence and checks that the element can be interacted with.
+- **Follow-up:** Asked why `App` tests still use `fireEvent.change` for the city input, the student answered: "their purpose is to verify the application flow after a controlled input receives a value, not to simulate realistic character-by-character typing; `fireEvent.change` is sufficient for this and keeps the test style consistent".
+- **TODO:** Deploy + live link, README / PR.
+
+## 2026-12-13 — Deployment: hosting choice
+
+- **Did:** Decision only. `docs/TASK.md` requires deploying the app (e.g. GitHub Pages, Netlify, Vercel) and adding the live link to the PR description.
+- **Options considered:** GitHub Pages, Netlify, Vercel (as listed in the task).
+- **Decision & justification:** GitHub Pages: "for a project like this it's an easy fit".
+- **Concepts explained:** —
+- **TODO:** Sub-decisions before deploying: how to publish (a GitHub Actions workflow vs a `gh-pages` branch / package), and Vite `base` for a project page served under `/rs-react-setup/`; then add the live link to the PR description.
+
+## 2026-12-13 — Deployment: publish method and Vite `base`
+
+- **Did:** Decision only.
+- **Options considered:** (A) a GitHub Actions workflow vs (B) a `gh-pages` branch / package. Criteria: automatic vs manual deploys, where the build runs and whether checks gate it, extra dependencies, the existing `.github/workflows/ci.yml`. Reading: Vite docs "Deploying a Static Site → GitHub Pages", GitHub docs on custom Pages workflows.
+- **Decision & justification:** (A) GitHub Actions: "we already have CI with checks and a build, so the app can be published automatically after all checks pass, without adding `gh-pages` or deploying manually". `base` will be set to `'/rs-react-setup/'`, because with the default `'/'` the built asset links point to the domain root instead of the project page path.
+- **Concepts explained:** A GitHub project page is served under `/<repo-name>/`, so asset URLs must include that prefix.
+- **TODO:** Add `base` without touching the existing `test` config or the `AI-COACH-RULES` block in `vite.config.ts`; design the deploy job (trigger, dependency on checks, Pages permissions); enable Pages with "GitHub Actions" as the source; add the live link to the PR description.
+
+## 2026-12-13 — Deployment: deploy job design
+
+- **Did:** Design only. `base: '/rs-react-setup/'` added to `vite.config.ts` (one line; the `test` config and the protected block are untouched; the built `index.html` now loads `/rs-react-setup/assets/...`).
+- **Options considered:** Trigger branches; a separate job with `needs` vs extra steps in `check`; required permissions. Reading: GitHub Docs on custom Pages workflows.
+- **Decision & justification:** (1) Deploy on push to `functional-components_lismaxserg-creator` "to get the link before the PR is merged", and on push to `functional-components` after the merge "to update the main version". (2) A separate `deploy` job with `needs: check`, "so the deploy doesn't start if the checks fail". (3) Add `pages: write` and `id-token: write`; keep `contents: read`.
+- **Concepts explained:** —
+- **TODO:** How the built `dist/` reaches the `deploy` job (each job runs on a fresh runner); `github-pages` environment branch rules (by default only the default branch `main` may deploy); enable Pages with "GitHub Actions" as the source; add the live link to the PR description.
+
+## 2026-12-13 — Deployment: build artifact and environment rules
+
+- **Did:** Design only.
+- **Options considered:** (1) Pass `dist/` from `check` as a Pages artifact vs rebuild inside `deploy`. Criteria: whether exactly the checked build is published; duplicated time and steps. (2) The `github-pages` environment branch rules (by default only the default branch may deploy).
+- **Decision & justification:** (1) Artifact: `check` runs `pnpm build` once after the checks, `actions/upload-pages-artifact` packs `dist/`, and `deploy` publishes it with `actions/deploy-pages`, "so we publish exactly the build that passed CI, not the result of a second independent build". (2) Without a rule change, `check` passes and the artifact uploads, but `deploy` fails on the environment protection rule; fix in Settings → Environments → `github-pages` → Deployment branches and tags by adding `functional-components_lismaxserg-creator`.
+- **Concepts explained:** Each job runs on a fresh runner, so files must be passed between jobs as artifacts.
+- **TODO:** Write the `deploy` job; decide where the Pages permissions live (workflow vs job level) and whether the artifact upload should run on every branch; enable Pages ("GitHub Actions" source) and the environment rule on GitHub; add the live link to the PR description.
+
+## 2026-12-13 — Deployment: deploy job written (review)
+
+- **Did:** Student extended `.github/workflows/ci.yml`. `check` now uploads `./dist` with `actions/upload-pages-artifact@v4`, only on `functional-components_lismaxserg-creator` or `functional-components` (`if:` on `github.ref`). A new `deploy` job has `needs: check`, the same branch `if:`, job-level `permissions` (`pages: write`, `id-token: write`), and `environment: github-pages` with `url` from the `deploy-pages` step output; it runs `actions/deploy-pages@v4`. The workflow-level `contents: read` is unchanged, and the push trigger stays on all branches, so checks still run everywhere. Local checks pass (harness, lint, format, build, 43/43 tests, coverage 92%). The workflow itself is only verified by a real run on GitHub.
+- **Options considered:** Permissions at workflow vs job level; limiting by `if:` vs by `branches:` in the trigger.
+- **Decision & justification:** Permissions at job level "so `pages: write` and `id-token: write` belong only to `deploy`; `check` doesn't need them, `contents: read` is enough for it; principle of least privilege". `if:` instead of `branches:` "so CI keeps running on all branches and the deploy runs only on the two selected ones; with `branches:` in the trigger the checks on other branches wouldn't run at all".
+- **Concepts explained:** —
+- **TODO:** Optional `concurrency` group for overlapping deploys; enable Pages ("GitHub Actions" source) and the `github-pages` environment branch rule; commit + push, check the Actions run, open the live URL; add the live link to the PR description.
+
+## 2026-12-13 — Deployment committed and pushed
+
+- **Did:** Committed `5e3d9eb ci(deploy): add GitHub Pages deployment` (`ci.yml` + `vite.config.ts`; message by the student, commit and push run by the assistant at their request). Pushed the branch to `origin`.
+- **Options considered:** —
+- **Decision & justification:** —
+- **Concepts explained:** A job-level `permissions` block replaces the workflow-level one, so `deploy` has only `pages` and `id-token`.
+- **TODO:** Check the Actions run; enable Pages ("GitHub Actions" source) and the `github-pages` environment branch rule if the deploy fails; open the live URL; add the live link to the PR description; `concurrency` still open.
