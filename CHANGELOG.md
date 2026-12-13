@@ -533,3 +533,35 @@
 - **Decision & justification:** One commit; the student asked to "commit our changes" together. No separate reason given.
 - **Concepts explained:** The pre-commit format check reads files on disk, so unstaged changes can block a commit.
 - **TODO:** `fireEvent` vs `userEvent` still open (the new tests use `fireEvent`); Feature 7 (Error Boundary + test button); deploy; README / PR.
+
+## 2026-12-13 — Feature 7: Error Boundary design
+
+- **Did:** Design only, no code yet. Placement was decided earlier (the boundary wraps the dashboard, the trigger button sits outside it).
+- **Options considered:** (1) Trigger: a dedicated test component vs reusing an existing component to throw (criteria: mixing test code into real components, how easy it is to find and remove). (2) Recovery: reset only the boundary vs also clearing the trigger flag (callback vs `key` remount). (3) Logging: `static getDerivedStateFromError` vs `componentDidCatch`. Reading: `docs/README.md` → Error Boundary link.
+- **Decision & justification:** (1) `shouldThrowError` state lives in `App`, "because `App` holds both the button and the Error Boundary"; a dedicated `ErrorBoundaryTest` inside the boundary gets it via props and throws during render. (2) The fallback shows "Something went wrong" + a "Try again" button; recovery goes through an `onReset` callback that clears `shouldThrowError` in `App` and `hasError` in the boundary: "if we reset only `hasError`, the flag is still `true` and the error happens again". (3) `getDerivedStateFromError` switches to the fallback; `componentDidCatch(error, info)` logs `error` and `info.componentStack` with `console.error` (a monitoring service like Sentry in a real app).
+- **Concepts explained:** Boundaries catch only errors thrown during render/lifecycle, not in event handlers; this is why the throw must happen in render.
+- **TODO:** Implement `ErrorBoundary` (the one class component), `ErrorBoundaryTest`, and the trigger button; tests for the fallback and recovery (silence the expected `console.error` in tests).
+
+## 2026-12-13 — Feature 7: own class vs `react-error-boundary`
+
+- **Did:** Decision only, no code.
+- **Options considered:** Writing the class component by hand vs using the `react-error-boundary` package (mentioned in the React docs). Criteria: `docs/TASK.md` Feature 7 requires a class component; what the reviewer checks; whether an extra dependency is justified. Note: the task's library ban covers UI component libraries only.
+- **Decision & justification:** Own class component: "the review wants to see that I really understand the core React mechanisms `getDerivedStateFromError` and `componentDidCatch`; I'll use ready-made libraries in real projects, but understanding how it works inside instead of a black box".
+- **Concepts explained:** —
+- **TODO:** Implement `ErrorBoundary`, `ErrorBoundaryTest`, and the trigger button.
+
+## 2026-12-13 — Feature 7: Error Boundary implemented (review)
+
+- **Did:** Student wrote `src/components/ErrorBoundary.tsx`, the only class component: typed props (`children`, `onReset`) and state (`hasError`); `getDerivedStateFromError` switches to the fallback; `componentDidCatch` logs the error and `componentStack`; the fallback (`role="alert"`) has "Something went wrong" and a "Try again" button that resets `hasError` and calls `onReset`. Also `src/features/error-boundary/ErrorBoundaryTest.tsx`, which throws during render when `shouldThrowError` is true. `App` holds `shouldThrowError`; the "Trigger test error" button sits outside the boundary; the boundary wraps the dashboard. Tests: `ErrorBoundary.test.tsx` (fallback shown, error logged, recovery through a small harness) and an `App` integration test (saved locations survive recovery, the search input is reset). Expected `console.error` is silenced with `vi.spyOn(...).mockImplementation` inside `try/finally`. All checks pass; 43/43 tests; coverage 92% statements / 87% branches.
+- **Options considered:** —
+- **Decision & justification:** — (implements the logged design). Review answers in the student's words: saved locations survive because `useSavedLocations` lives in `App` outside the boundary, while search state inside the unmounted `WeatherSearch` resets, "which is fine for a demo scenario"; both reset updates run in one click handler and are batched, so there is no intermediate render with `shouldThrowError === true`.
+- **Concepts explained:** Automatic batching exists since React 18 and also applies in React 19, which the project uses.
+- **TODO:** Commit message from the student; deploy + live link; README / PR; `fireEvent` vs `userEvent` still open.
+
+## 2026-12-13 — Feature 7 committed
+
+- **Did:** Committed `ae46f57 feat(error-boundary): add dashboard error recovery` (5 files; message by the student, commit run by the assistant at their request). The pre-commit hook passed.
+- **Options considered:** —
+- **Decision & justification:** —
+- **Concepts explained:** —
+- **TODO:** Open review questions: why `ErrorBoundary` sits in `components/` and `ErrorBoundaryTest` in `features/`; whether `role="alert"` on the fallback was deliberate. Remaining work: deploy + live link, README / PR, `fireEvent` vs `userEvent`.
