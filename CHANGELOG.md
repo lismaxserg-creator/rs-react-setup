@@ -622,3 +622,19 @@
 - **Decision & justification:** —
 - **Concepts explained:** A job-level `permissions` block replaces the workflow-level one, so `deploy` has only `pages` and `id-token`.
 - **TODO:** Check the Actions run; enable Pages ("GitHub Actions" source) and the `github-pages` environment branch rule if the deploy fails; open the live URL; add the live link to the PR description; `concurrency` still open.
+
+## 2026-12-13 — Deployment: live check found a second Pages workflow
+
+- **Did:** CI run #10 on `e8f199a` succeeded. The assistant opened `https://lismaxserg-creator.github.io/rs-react-setup/`, which returns 404. The repository's default branch (`origin/main`) already has `.github/workflows/pages.yml` ("Deploy course modules to Pages"). It runs via `workflow_run` after a successful CI on `functional-components_*` branches, builds with `--base=/rs-react-setup/functional-components/`, and publishes the whole site with each module in a subfolder. It ran after our CI and replaced our deployment. The app is live and working at `https://lismaxserg-creator.github.io/rs-react-setup/functional-components/` (heading, search form, units, saved-locations empty state, test-error button all render).
+- **Options considered:** (A) keep our own `deploy` job + `base`; (B) remove them and rely on the course workflow; (C) change our job so it doesn't conflict. Criteria: two workflows deploying the same Pages site overwrite each other, so the result depends on which runs last; which URL stays stable for the PR; duplicated configuration; the CLI `--base` in the course workflow overrides the `base` in `vite.config.ts`.
+- **Decision & justification:** (B): "the course workflow already builds and publishes all modules, keeps them in separate subfolders and uses the correct `base` via the CLI; our own deploy creates a conflict, and a fixed `base` in the config duplicates the setting".
+- **Concepts explained:** `workflow_run` triggers run from the default branch's workflow file, so `pages.yml` applies even though it isn't on the working branch.
+- **TODO:** Remove the `deploy` job, the Pages upload step and `base` (student); push; confirm the course workflow redeploys; put `https://lismaxserg-creator.github.io/rs-react-setup/functional-components/` in the PR description.
+
+## 2026-12-13 — Deployment: own deploy job reverted
+
+- **Did:** Following decision (B), `git revert` of `5e3d9eb` created `b15f9fe Revert "ci(deploy): add GitHub Pages deployment"` (default revert message; run by the assistant at the student's request). This removes the Pages upload step, the `deploy` job and `base` from `vite.config.ts`. A local build uses `/assets/...` again; the course workflow sets the module path with `--base` at build time.
+- **Options considered:** `git revert` vs a manual edit (criterion: what the history shows a reviewer).
+- **Decision & justification:** Declined by student — chose `git revert` but gave no reason. Justification still owed.
+- **Concepts explained:** `git revert` creates a new commit that undoes an earlier one without rewriting history.
+- **TODO:** Push; confirm the course workflow redeploys and `https://lismaxserg-creator.github.io/rs-react-setup/functional-components/` works; add that link to the PR description.
