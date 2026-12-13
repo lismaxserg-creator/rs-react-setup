@@ -108,4 +108,36 @@ describe('App saved-location integration', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
     expect(searchMock).toHaveBeenCalledWith('Berlin', 'metric');
   });
+
+  it('recovers from a test render error without losing saved locations', () => {
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    try {
+      render(<App />);
+
+      fireEvent.click(screen.getByRole('button', { name: /add to saved locations/iu }));
+      const savedLocationsList = screen.getByRole('list', { name: /saved locations/iu });
+      expect(
+        within(savedLocationsList).getByRole('heading', { name: 'Warsaw' }),
+      ).toBeInTheDocument();
+      fireEvent.change(screen.getByRole('textbox', { name: /city name/iu }), {
+        target: { value: 'Berlin' },
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: /trigger test error/iu }));
+
+      expect(screen.getByRole('heading', { name: 'Weather Dashboard' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /trigger test error/iu })).toBeInTheDocument();
+      expect(screen.getByRole('alert')).toHaveTextContent(/dashboard couldn't be displayed/iu);
+      expect(screen.queryByRole('list', { name: /saved locations/iu })).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: /try again/iu }));
+
+      expect(screen.getByRole('textbox', { name: /city name/iu })).toHaveValue('');
+      const restoredList = screen.getByRole('list', { name: /saved locations/iu });
+      expect(within(restoredList).getByRole('heading', { name: 'Warsaw' })).toBeInTheDocument();
+    } finally {
+      consoleErrorSpy.mockRestore();
+    }
+  });
 });
