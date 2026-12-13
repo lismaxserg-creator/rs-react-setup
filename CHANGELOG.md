@@ -638,3 +638,19 @@
 - **Decision & justification:** Declined by student — chose `git revert` but gave no reason. Justification still owed.
 - **Concepts explained:** `git revert` creates a new commit that undoes an earlier one without rewriting history.
 - **TODO:** Push; confirm the course workflow redeploys and `https://lismaxserg-creator.github.io/rs-react-setup/functional-components/` works; add that link to the PR description.
+
+## 2026-12-13 — Deployment verified live
+
+- **Did:** After pushing `92c41da`, CI and the course workflow "Deploy course modules to Pages" succeeded (student checked Actions). The assistant opened `https://lismaxserg-creator.github.io/rs-react-setup/functional-components/` in the browser: the page loads, and a real search for "Warsaw" returned the current temperature, weather code and an "Add to saved locations" button from the live Open-Meteo API, with no console errors.
+- **Options considered:** —
+- **Decision & justification:** —
+- **Concepts explained:** —
+- **TODO:** PR description from the course template, with the live link;
+
+## 2026-12-13 — PR opened and decision-log reconciliation
+
+- **Did:** The student opened PR #1 `functional-components_lismaxserg-creator` → `functional-components` (28 commits). The description follows the course template: task link, screenshot, live link, date, self-assessment per Feature 1–8 and penalties. The assistant reshaped the student's own text into the template's checkbox format without changing their marks, and pointed out two invisible links (link text was only an HTML comment) and a date typo, which the student fixed. Reconciled the task's decision points: `useState` vs `useReducer` decided; Error Boundary design decided (placement, fallback, recovery, logging, own class vs library); testing strategy decided (behavior-focused, `fetch` mocked, `fireEvent` kept with a justification); custom-hook boundaries decided (`useWeatherSearch`, `useSavedLocations`, `useLocalStorage`); `useEffect` correctness decided (`AbortController` cleanup in the search hook and the per-card refetch). Deployment decided (course `pages.yml`, own job reverted).
+- **Options considered:** For the Feature 8 item "tests for … the custom hook": no dedicated hook test exists; `useLocalStorage` is covered only through an `App` integration test, and `useWeatherSearch` is fully mocked in `App.test.tsx`. Options: mark `[x]` and explain the integration coverage, mark `[±]`, or add a `renderHook` test before the 2026-12-15 deadline.
+- **Decision & justification:** Declined by student — marked the custom-hook test item `[x]` and Feature 8 as 20 / 20, without giving a reason. Justification still owed. The `git revert` justification is also still owed.
+- **Concepts explained:** HTML comments are not rendered on GitHub, so a link whose text is only a comment is invisible.
+- **TODO:** Before review: be ready to explain how the hooks are tested (`useWeatherSearch` is mocked in `App.test.tsx`), or add a `renderHook` test before the 2026-12-15 deadline; `git revert` justification.
