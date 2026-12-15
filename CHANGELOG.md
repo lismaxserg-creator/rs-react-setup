@@ -1,1 +1,47 @@
 # Decision log — Character Catalog (Task 2)
+
+## 2026-12-15 — Architecture plan
+
+- **Did:** Student wrote an architecture plan covering routes, layouts, URL state, data fetching and loading/error states. No code yet.
+- **Options considered:** Open questions given before the plan: which routes and shared layout the app needs, what a shared link should restore, where each request happens and what the user sees while it loads or fails.
+- **Decision & justification:** Shared app layout with an `Outlet`, plus a nested Characters layout with its own `Outlet` for details — "opening a character will not replace the list". Routes: `/characters`, `/characters/:id`, `/about`, `*`.
+- **Concepts explained:** None this step.
+- **TODO:** Decide what `/` shows, how a missing or invalid `page` is handled, and the testing strategy and E2E scope.
+
+## 2026-12-15 — Router and mode
+
+- **Did:** Student chose the router and its mode. Nothing installed yet.
+- **Options considered:** React Router vs TanStack Router, compared on nested layouts, URL and search params, and data loading (`docs/router.md`). Data vs declarative mode was not presented separately; the student chose it in the plan.
+- **Decision & justification:**
+  - **React Router:** "I want to learn a widely used routing solution in the React ecosystem. Its nested routes, URL management and Data Mode provide everything this project needs without adding unnecessary complexity."
+  - **Data Mode:** "it connects data fetching directly to routing through loaders and provides built-in navigation states and route-level error handling." The student notes that Declarative Mode would be enough for an app this size, but accepts the extra complexity to learn route-based data loading.
+  - **v8, not the v7 named in the plan:** the student checked the upgrade guide, and the project already meets the requirements (Node 24.16.0, React 19.3.0). Imports come from `react-router` and `react-router/dom`.
+- **Concepts explained:** None this step.
+- **TODO:** Install the package and build the first slice: router, shared layout and placeholder pages, no data fetching.
+
+## 2026-12-15 — URL schema
+
+- **Did:** Student defined the URL schema: `/characters/:id?page=2&search=rick`.
+- **Options considered:** Query params vs path params for page, search and selected item, judged by what a shared link should restore.
+- **Decision & justification:** `page` (always present) and `search` as query params, `id` as a path param. The URL is the source of truth "so that users can share links and restore the same view by opening them". A new search resets `page` to 1; opening or closing details keeps `page` and `search`.
+- **Concepts explained:** None this step.
+- **TODO:** None.
+
+## 2026-12-15 — Root route and 404 placement
+
+- **Did:** Student decided how `/` and unknown routes behave. No code yet.
+- **Options considered:** `/` as its own page, as the catalog, or as a redirect, judged by shared URLs, the Back button and where `?page=1` is added. `*` inside or outside the app layout, judged by whether the header and navigation should stay visible.
+- **Decision & justification:**
+  - **`*` inside `AppLayout`:** the 404 is still a page of the app, so there is no need to remove the shared navigation because of a wrong address.
+  - **`/` redirects to `/characters?page=1`:** one main address for the catalog, and `page=1` is in the URL from the start, as the task requires.
+  - **`Navigate` with `replace`, not `redirect` in a loader:** this slice has no loaders yet, and `replace` keeps `/` out of the history, so Back does not lead to another redirect.
+- **Concepts explained:** None this step.
+- **TODO:** Decide how `/characters` without `page` and with an invalid `page` behaves.
+
+## 2026-12-15 — End of session
+
+- **Did:** Installed `react-router` 8.5.4. Planning for the first slice is finished; no routes or components written yet.
+- **Options considered:** None this step.
+- **Decision & justification:** Testing strategy, E2E scope and structure, and handling of a missing or invalid `page`: Unresolved (not student's call) — not reached this session.
+- **Concepts explained:** Nested layouts. The student explained in their own answer that `AppLayout`, `CharactersLayout` and the list stay mounted when a character opens, because their parent routes still match, and only the nested `Outlet` gets `CharacterDetails`.
+- **TODO:** Write the route config and `AppLayout` with About and 404 placeholders, then the `/` redirect and `CharactersLayout`. Later: which mounted component shows the details loading indicator, and how to tell the API's 404 for "no results" from a failed request.
