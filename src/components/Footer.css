@@ -1,0 +1,30 @@
+.footer {
+  padding: 24px;
+  background-color: #18212f;
+  color: #cbd5e1;
+  text-align: center;
+}
+
+.footer__content {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.footer p {
+  margin: 6px 0;
+  font-size: 14px;
+}
+
+.footer a {
+  color: #4ade80;
+  text-decoration: none;
+}
+
+.footer a:hover {
+  text-decoration: underline;
+}
+
+.footer__copyright {
+  color: #94a3b8;
+  font-size: 12px !important;
+}
