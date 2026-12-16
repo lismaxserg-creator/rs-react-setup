@@ -45,3 +45,11 @@
 - **Decision & justification:** Testing strategy, E2E scope and structure, and handling of a missing or invalid `page`: Unresolved (not student's call) — not reached this session.
 - **Concepts explained:** Nested layouts. The student explained in their own answer that `AppLayout`, `CharactersLayout` and the list stay mounted when a character opens, because their parent routes still match, and only the nested `Outlet` gets `CharacterDetails`.
 - **TODO:** Write the route config and `AppLayout` with About and 404 placeholders, then the `/` redirect and `CharactersLayout`. Later: which mounted component shows the details loading indicator, and how to tell the API's 404 for "no results" from a failed request.
+
+## 2026-12-16 — App layout, About and 404 placeholders
+
+- **Did:** Student wrote the route config with `createBrowserRouter` and `RouterProvider`, `AppLayout` (header, navigation, `Outlet`, footer), and the About and 404 pages. After review the student removed the nested `main` from the 404 page, replaced "Go Back" with a link to the catalog, and changed the headings.
+- **Options considered:** Which heading should be the page's `h1`: the app name in the shared header or the title of each page, judged by what describes the page to a screen reader.
+- **Decision & justification:** Each page has its own `h1` ("About", "Page Not Found", later "Characters"), and the app name in the header is a plain `<p>`: "the app name in the header does not have to be an `h1`" (translated). Declined by student — asked why the page title is the better `h1`, no reason given yet. Justification still owed.
+- **Concepts explained:** One visible `main` per page: the layout already provides it, so pages inside the `Outlet` should not add another.
+- **TODO:** The starter E2E test still looks for a "Character Catalog" heading, so update it together with the `/` redirect. Move or export the routes so that tests can use them. Add tests before pushing, because CI requires 80% coverage. Then `CharactersLayout`.
