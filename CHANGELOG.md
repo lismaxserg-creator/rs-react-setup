@@ -77,3 +77,26 @@
 - **Decision & justification:** Column beside the list. It "keeps the list, header, and footer usable and matches 'beside the list,' whereas the fixed overlay covered the header/footer at 800px and the entire list at 375px."
 - **Concepts explained:** Relative links. The student explained that a relative `to` resolves against the route that renders the `Link`, not the current URL, so a link in `CharactersLayout` goes to `/characters/2` even from `/characters/5`.
 - **TODO:** On narrow screens, check the stacked layout again once the list holds a full page of results.
+
+## 2026-12-17 — Characters loader design
+
+- **Did:** Student designed the list loader and described its steps in plain words. No code yet.
+- **Options considered:** Empty search: return an empty result, or throw to the route's error UI; judged by what stays on screen and whether Retry makes sense. Request code: inside the loader or in a separate API module; judged by testability and where the response types belong. Missing or invalid `page`: left open for the student to propose.
+- **Decision & justification** (translated from the student's answer):
+  - **Empty result, not an error:** the heading and search field stay, the user can change the query and carry on, and "it doesn't look like the app is broken". Network and server errors are thrown to the error boundary.
+  - **Separate `src/api/` module** (`charactersApi.ts`, `types.ts`): the API function can be tested with different server responses, and the loader with different URLs and parameters.
+  - **Missing, non-numeric, zero or negative `page` redirects to `page=1`, keeping `search`:** this brings every URL to one format.
+  - **The redirect keeps the current path:** `/characters/5?search=rick` becomes `/characters/5?page=1&search=rick`, so the open character is not lost.
+  - **Out-of-range page:** a 404 with `page` above 1 shows "Page not found" and a way back to page 1 that keeps `search`; a 404 on page 1 of a search shows "No characters found". The student notes that the API's 404 is the same in both cases, so the request parameters choose the message.
+  - **`charactersApi.ts` handles HTTP statuses:** a 404 returns an empty list with a reason, a 500 or network error throws, and the loader only passes the result on.
+  - **`errorElement` on the `characters` route:** the header, navigation and footer stay, and the error screen replaces the list and search.
+- **Concepts explained:** `Number` vs `parseInt`: the student compared them and chose `Number` with `Number.isInteger`, because `parseInt` accepts `2abc` as 2. Request cancellation: the student traced `request.signal` from the loader through the API function to `fetch`.
+- **TODO:** Write `types.ts` and `charactersApi.ts` with tests (success, 404, 500), then the loader, then the list. Decide how Retry works on the error screen.
+
+## 2026-12-17 — Characters API module
+
+- **Did:** Student wrote `src/api/types.ts`, `src/api/charactersApi.ts` and 6 unit tests with a mocked `fetch`. The student also turned off `max-lines-per-function` for test files in `.oxlintrc.json`.
+- **Options considered:** How to type a result that can be a list, "nothing found" or "no such page", so that TypeScript blocks access to data that is not there (reading: discriminated unions in the TypeScript handbook).
+- **Decision & justification:** A union with `kind: 'success'` or `kind: 'not-found'`. This differs from the loader design, where a 404 carried a reason. Unresolved (not student's call) — the review has only now asked why the reason was dropped and which layer will choose the message.
+- **Concepts explained:** None this step.
+- **TODO:** Say where "No characters found" and "Page not found" are told apart; add a test for special characters in `search`. Then write the loader.
