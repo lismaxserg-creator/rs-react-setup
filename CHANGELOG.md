@@ -100,3 +100,11 @@
 - **Decision & justification:** A union with `kind: 'success'` or `kind: 'not-found'`. This differs from the loader design, where a 404 carried a reason. Unresolved (not student's call) — the review has only now asked why the reason was dropped and which layer will choose the message.
 - **Concepts explained:** None this step.
 - **TODO:** Say where "No characters found" and "Page not found" are told apart; add a test for special characters in `search`. Then write the loader.
+
+## 2026-12-17 — Telling the two 404 cases apart
+
+- **Did:** Student added a `reason` (`no-results` or `page-out-of-range`) to the `not-found` result. When a page above 1 returns 404, the API module now requests page 1 with the same search to find out which case it is. Tests cover both cases and special characters in `search`, and use a real `Response`. After review the student moved the error creation into one helper and tested a failure of the second request.
+- **Options considered:** Choose the message in the API module, the loader or the component. Criteria: who has `page` and `search`, where it is easiest to test, and whether the check is repeated.
+- **Decision & justification:** The API module. It owns the API logic and receives `page` and `search`. The extra request is worth it because it runs only on a 404 and tells "no results" from a page that does not exist (translated).
+- **Concepts explained:** Type assertions. The student explained that TypeScript works at compile time, so `as CharactersResponse` does not check the JSON: a 200 response without `results` would pass the build and throw a `TypeError` at `data.results.map`.
+- **TODO:** Later, read the JSON as `unknown` and check its shape before use (the student's own proposal). Next: the list loader.
