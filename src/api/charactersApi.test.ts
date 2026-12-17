@@ -1,4 +1,6 @@
-import { getCharacters } from './charactersApi';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { CharactersApiError, getCharacters } from './charactersApi';
 
 import type { CharactersResponse, GetCharactersParams } from './types';
 
@@ -23,12 +25,13 @@ const mockCharactersResponse: CharactersResponse = {
 };
 
 function createResponse(body: unknown, status = 200): Response {
-  return {
-    ok: status >= 200 && status < 300,
+  return new Response(JSON.stringify(body) ?? null, {
     status,
-    statusText: status === 500 ? 'Internal Server Error' : '',
-    json: vi.fn().mockResolvedValue(body),
-  } as unknown as Response;
+    statusText: status === 500 ? 'Internal Server Error' : status === 404 ? 'Not Found' : 'OK',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+  });
 }
 
 function createParams(overrides: Partial<GetCharactersParams> = {}): GetCharactersParams {
@@ -36,6 +39,15 @@ function createParams(overrides: Partial<GetCharactersParams> = {}): GetCharacte
     page: 1,
     signal: new AbortController().signal,
     ...overrides,
+  };
+}
+
+function getRequest(index = 0) {
+  const [input, options] = fetchMock.mock.calls[index]!;
+
+  return {
+    url: new URL(String(input)),
+    options,
   };
 }
 
@@ -69,8 +81,7 @@ describe('getCharacters', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
-    const [input, options] = fetchMock.mock.calls[0]!;
-    const url = new URL(String(input));
+    const { url, options } = getRequest();
 
     expect(url.origin).toBe('https://rickandmortyapi.com');
     expect(url.pathname).toBe('/api/character');
@@ -89,28 +100,108 @@ describe('getCharacters', () => {
       }),
     );
 
-    const [input] = fetchMock.mock.calls[0]!;
-    const url = new URL(String(input));
+    const { url } = getRequest();
 
     expect(url.searchParams.get('page')).toBe('1');
     expect(url.searchParams.has('name')).toBe(false);
   });
 
-  it('returns not-found result when API responds with 404', async () => {
+  it('correctly encodes special characters in search', async () => {
+    fetchMock.mockResolvedValue(createResponse(mockCharactersResponse));
+
+    await getCharacters(
+      createParams({
+        search: 'rick & morty',
+      }),
+    );
+
+    const { url } = getRequest();
+
+    expect(url.searchParams.get('name')).toBe('rick & morty');
+    expect(url.search).toContain('name=rick+%26+morty');
+  });
+
+  it('returns no-results when the first page responds with 404', async () => {
     fetchMock.mockResolvedValue(createResponse({ error: 'There is nothing here' }, 404));
 
     const result = await getCharacters(createParams());
 
     expect(result).toEqual({
       kind: 'not-found',
+      reason: 'no-results',
     });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns page-out-of-range when the requested page does not exist', async () => {
+    fetchMock
+      .mockResolvedValueOnce(createResponse({ error: 'There is nothing here' }, 404))
+      .mockResolvedValueOnce(createResponse(mockCharactersResponse));
+
+    const signal = new AbortController().signal;
+
+    const result = await getCharacters(
+      createParams({
+        page: 999,
+        signal,
+      }),
+    );
+
+    expect(result).toEqual({
+      kind: 'not-found',
+      reason: 'page-out-of-range',
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    const firstRequest = getRequest(0);
+    const secondRequest = getRequest(1);
+
+    expect(firstRequest.url.searchParams.get('page')).toBe('999');
+    expect(secondRequest.url.searchParams.get('page')).toBe('1');
+
+    expect(firstRequest.options?.signal).toBe(signal);
+    expect(secondRequest.options?.signal).toBe(signal);
+  });
+
+  it('returns no-results when the search has no matches on the first page', async () => {
+    fetchMock
+      .mockResolvedValueOnce(createResponse({ error: 'There is nothing here' }, 404))
+      .mockResolvedValueOnce(createResponse({ error: 'There is nothing here' }, 404));
+
+    const result = await getCharacters(
+      createParams({
+        page: 2,
+        search: 'unknown character',
+      }),
+    );
+
+    expect(result).toEqual({
+      kind: 'not-found',
+      reason: 'no-results',
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    const firstRequest = getRequest(0);
+    const secondRequest = getRequest(1);
+
+    expect(firstRequest.url.searchParams.get('page')).toBe('2');
+    expect(secondRequest.url.searchParams.get('page')).toBe('1');
+
+    expect(firstRequest.url.searchParams.get('name')).toBe('unknown character');
+
+    expect(secondRequest.url.searchParams.get('name')).toBe('unknown character');
   });
 
   it('throws CharactersApiError when API responds with 500', async () => {
     fetchMock.mockResolvedValue(createResponse({ error: 'Internal Server Error' }, 500));
 
-    await expect(getCharacters(createParams())).rejects.toMatchObject({
-      name: 'CharactersApiError',
+    const error = await getCharacters(createParams()).catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(CharactersApiError);
+    expect(error).toMatchObject({
       status: 500,
     });
   });
@@ -128,12 +219,38 @@ describe('getCharacters', () => {
 
     fetchMock.mockRejectedValue(abortError);
 
-    const signal = new AbortController().signal;
+    const controller = new AbortController();
+    const signal = controller.signal;
 
     await expect(getCharacters(createParams({ signal }))).rejects.toBe(abortError);
 
-    const [, options] = fetchMock.mock.calls[0]!;
+    const { options } = getRequest();
 
     expect(options?.signal).toBe(signal);
+  });
+
+  it('throws CharactersApiError when the fallback request responds with 500', async () => {
+    fetchMock
+      .mockResolvedValueOnce(createResponse({ error: 'There is nothing here' }, 404))
+      .mockResolvedValueOnce(createResponse({ error: 'Internal Server Error' }, 500));
+
+    await expect(
+      getCharacters(
+        createParams({
+          page: 999,
+          search: 'Rick',
+        }),
+      ),
+    ).rejects.toMatchObject({
+      name: 'CharactersApiError',
+      status: 500,
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    const { url } = getRequest(1);
+
+    expect(url.searchParams.get('page')).toBe('1');
+    expect(url.searchParams.get('name')).toBe('Rick');
   });
 });

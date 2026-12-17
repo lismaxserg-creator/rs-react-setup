@@ -26,6 +26,8 @@ export interface GetCharactersParams {
   signal: AbortSignal;
 }
 
+export type CharactersNotFoundReason = 'no-results' | 'page-out-of-range';
+
 export type CharactersApiResult =
   | {
       kind: 'success';
@@ -33,4 +35,5 @@ export type CharactersApiResult =
     }
   | {
       kind: 'not-found';
+      reason: CharactersNotFoundReason;
     };
