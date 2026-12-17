@@ -14,38 +14,14 @@
  */
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { createBrowserRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
-import { AppLayout } from './layouts/AppLayout';
-import { App } from './App';
-import { AboutPage } from './pages/AboutPage';
-import { NotFoundPage } from './pages/NotFoundPage';
+import { createAppRouter } from './router/router';
 
 const rootElement = document.querySelector('#root');
 if (!rootElement) {
   throw new Error('Root element #root was not found in index.html');
 }
-
-const router = createBrowserRouter([
-  {
-    path: '/',
-    element: <AppLayout />,
-    children: [
-      {
-        index: true,
-        element: <App />,
-      },
-      {
-        path: 'about',
-        element: <AboutPage />,
-      },
-      {
-        path: '*',
-        element: <NotFoundPage />,
-      },
-    ],
-  },
-]);
+const router = createAppRouter();
 
 createRoot(rootElement).render(
   <StrictMode>
