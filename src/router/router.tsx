@@ -5,6 +5,11 @@ import { CharactersLayout } from '../layouts/CharactersLayout';
 import { CharacterDetails } from '../components/CharacterDetails';
 import { AboutPage } from '../pages/AboutPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
+import { charactersLoader } from './charactersLoader';
+
+function CharactersHydrateFallback() {
+  return <output>Loading characters...</output>;
+}
 
 export const routes = [
   {
@@ -21,6 +26,8 @@ export const routes = [
       },
       {
         path: 'characters',
+        loader: charactersLoader,
+        HydrateFallback: CharactersHydrateFallback,
         element: <CharactersLayout />,
         children: [
           {
