@@ -108,3 +108,14 @@
 - **Decision & justification:** The API module. It owns the API logic and receives `page` and `search`. The extra request is worth it because it runs only on a 404 and tells "no results" from a page that does not exist (translated).
 - **Concepts explained:** Type assertions. The student explained that TypeScript works at compile time, so `as CharactersResponse` does not check the JSON: a 200 response without `results` would pass the build and throw a `TypeError` at `data.results.map`.
 - **TODO:** Later, read the JSON as `unknown` and check its shape before use (the student's own proposal). Next: the list loader.
+
+## 2026-12-17 — Characters loader
+
+- **Did:** Student wrote `src/router/charactersLoader.ts` and attached it to the `characters` route with a `HydrateFallback` ("Loading characters..."). Four loader tests run it in a memory router with a mocked `fetch`; the route tests now mock `fetch` too.
+- **Options considered:** Put the loader inside `router.tsx` or in its own module, judged by how easily it can be tested and read.
+- **Decision & justification:** A separate module, "because URL validation, redirects and API orchestration deserve independent testing and should not clutter the route configuration." The `page` check now uses the pattern `^[1-9]\d*$` with `Number.isSafeInteger` instead of the `Number` and `Number.isInteger` check chosen earlier: the pattern "accepts only positive integers in plain decimal notation", `Number.isSafeInteger` also guards against unsafe numbers, and "the URL should have one predictable format" (translated).
+- **Concepts explained:** None this step.
+- **Decision & justification (follow-ups, translated):**
+  - **`/` redirects to plain `/characters`:** the loader adds `page=1`, so the rule lives in one place. The student accepts the extra step `/` → `/characters` → `/characters?page=1`.
+  - **E2E mocks the Rick and Morty API with Playwright's `page.route()`:** otherwise CI depends on a third-party service, and a slow or failing API could break tests while the app works. E2E should check the app's user journeys, not someone else's server.
+- **TODO:** Change the `/` redirect; render the loader data in the list; mock the API in E2E when writing the specs.
