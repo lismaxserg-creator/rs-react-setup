@@ -14,6 +14,12 @@ function renderCharactersLayout(result: CharactersApiResult, initialEntry: strin
         path: '/characters',
         loader: () => result,
         element: <CharactersLayout />,
+        children: [
+          {
+            path: ':id',
+            element: <p>Character details</p>,
+          },
+        ],
       },
     ],
     {
@@ -43,8 +49,8 @@ describe('CharactersLayout', () => {
     expect(await screen.findByText('No characters found')).toBeInTheDocument();
 
     expect(
-      screen.queryByRole('link', {
-        name: 'Go to first page',
+      screen.queryByRole('navigation', {
+        name: 'Character pagination',
       }),
     ).not.toBeInTheDocument();
   });
@@ -65,6 +71,12 @@ describe('CharactersLayout', () => {
         name: 'Go to first page',
       }),
     ).toBeInTheDocument();
+
+    expect(
+      screen.queryByRole('navigation', {
+        name: 'Character pagination',
+      }),
+    ).not.toBeInTheDocument();
   });
 
   it('navigates to the first page and preserves other query parameters', async () => {
@@ -84,12 +96,8 @@ describe('CharactersLayout', () => {
 
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/characters');
+
+      expect(router.state.location.search).toBe('?page=1&search=rick&sort=name');
     });
-
-    const searchParams = new URLSearchParams(router.state.location.search);
-
-    expect(searchParams.get('page')).toBe('1');
-    expect(searchParams.get('search')).toBe('rick');
-    expect(searchParams.get('sort')).toBe('name');
   });
 });
