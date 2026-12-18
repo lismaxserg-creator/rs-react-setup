@@ -54,9 +54,7 @@ describe('Pagination', () => {
 
     expect(await screen.findByText('Page 1 of 42')).toBeInTheDocument();
 
-    expect(screen.getByText('Previous')).toHaveAttribute('aria-disabled', 'true');
-
-    expect(screen.queryByRole('link', { name: 'Previous' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
 
     expect(screen.getByRole('link', { name: 'Next' })).toBeInTheDocument();
   });
@@ -83,9 +81,7 @@ describe('Pagination', () => {
 
     expect(screen.getByRole('link', { name: 'Previous' })).toBeInTheDocument();
 
-    expect(screen.getByText('Next')).toHaveAttribute('aria-disabled', 'true');
-
-    expect(screen.queryByRole('link', { name: 'Next' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
   });
 
   it('navigates to the next page and preserves search parameters', async () => {

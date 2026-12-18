@@ -12,8 +12,6 @@ interface PaginationProps {
 
 export function Pagination({ info }: PaginationProps) {
   const [searchParams] = useSearchParams();
-
-  // The loader guarantees a valid page parameter.
   const currentPage = Number(searchParams.get('page') ?? '1');
 
   return (
@@ -26,15 +24,13 @@ export function Pagination({ info }: PaginationProps) {
           Previous
         </Link>
       ) : (
-        <span className="characters-pagination__disabled" aria-disabled="true">
+        <button type="button" disabled className="characters-pagination__disabled">
           Previous
-        </span>
+        </button>
       )}
-
       <span className="characters-pagination__current">
         Page {currentPage} of {info.pages}
       </span>
-
       {info.next ? (
         <Link
           to={createCharactersPageDestination(searchParams, currentPage + 1)}
@@ -43,9 +39,9 @@ export function Pagination({ info }: PaginationProps) {
           Next
         </Link>
       ) : (
-        <span className="characters-pagination__disabled" aria-disabled="true">
+        <button type="button" disabled className="characters-pagination__disabled">
           Next
-        </span>
+        </button>
       )}
     </nav>
   );

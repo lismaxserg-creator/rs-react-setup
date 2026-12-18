@@ -1,8 +1,8 @@
 import {
   Link,
   Outlet,
-  useLocation,
   useLoaderData,
+  useLocation,
   useNavigation,
   useSearchParams,
 } from 'react-router';
@@ -14,58 +14,81 @@ import { createCharactersPageDestination } from '../utils/charactersPageUrl';
 
 import './CharactersLayout.css';
 
-function LoadingCharacters() {
+interface CharactersHeaderProps {
+  isLoading: boolean;
+}
+
+function CharactersHeader({ isLoading }: CharactersHeaderProps) {
   return (
-    <output className="characters-layout__loading" aria-live="polite">
-      Loading characters...
-    </output>
+    <header className="characters-layout__header">
+      <h1 className="characters-layout__title">Characters</h1>
+
+      <output className="characters-layout__loading" aria-live="polite">
+        {isLoading ? 'Loading characters...' : ''}
+      </output>
+    </header>
+  );
+}
+
+function CharactersContent() {
+  const result = useLoaderData<typeof charactersLoader>();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+
+  if (result.kind === 'success') {
+    return (
+      <>
+        <ul className="characters-layout__list">
+          {result.data.results.map((character) => (
+            <li key={character.id}>
+              <Link
+                to={{
+                  pathname: `/characters/${character.id}`,
+                  search: location.search,
+                }}
+                className="characters-layout__link"
+              >
+                {character.name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+
+        <Pagination info={result.data.info} />
+      </>
+    );
+  }
+
+  if (result.reason === 'no-results') {
+    return <p className="characters-layout__empty-state">No characters found</p>;
+  }
+
+  return (
+    <div className="characters-layout__empty-state">
+      <p>Page not found</p>
+
+      <Link
+        to={createCharactersPageDestination(searchParams, 1)}
+        className="characters-layout__link"
+      >
+        Go to first page
+      </Link>
+    </div>
   );
 }
 
 export function CharactersLayout() {
-  const result = useLoaderData<typeof charactersLoader>();
-  const location = useLocation();
   const navigation = useNavigation();
-  const [searchParams] = useSearchParams();
+
   const isLoadingCharacters =
     navigation.state === 'loading' && navigation.location?.pathname === '/characters';
 
   return (
     <section className="characters-layout" aria-busy={isLoadingCharacters}>
-      <h1 className="characters-layout__title">Characters</h1>
-      {isLoadingCharacters && <LoadingCharacters />}
-      {result.kind === 'success' ? (
-        <>
-          <ul className="characters-layout__list">
-            {result.data.results.map((character) => (
-              <li key={character.id}>
-                <Link
-                  to={{
-                    pathname: `/characters/${character.id}`,
-                    search: location.search,
-                  }}
-                  className="characters-layout__link"
-                >
-                  {character.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <Pagination info={result.data.info} />
-        </>
-      ) : result.reason === 'no-results' ? (
-        <p className="characters-layout__empty-state">No characters found</p>
-      ) : (
-        <div className="characters-layout__empty-state">
-          <p>Page not found</p>
-          <Link
-            to={createCharactersPageDestination(searchParams, 1)}
-            className="characters-layout__link"
-          >
-            Go to first page
-          </Link>
-        </div>
-      )}
+      <CharactersHeader isLoading={isLoadingCharacters} />
+
+      <CharactersContent />
+
       <Outlet />
     </section>
   );
