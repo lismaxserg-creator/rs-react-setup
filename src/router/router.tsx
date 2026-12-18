@@ -18,7 +18,7 @@ export const routes = [
     children: [
       {
         index: true,
-        element: <Navigate to="/characters?page=1" replace />,
+        element: <Navigate to="/characters" replace />,
       },
       {
         path: 'about',

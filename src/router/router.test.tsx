@@ -1,5 +1,3 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { createMemoryRouter } from 'react-router';
@@ -86,7 +84,7 @@ describe('Application routes', () => {
 
     fireEvent.click(
       screen.getByRole('link', {
-        name: 'Character 1',
+        name: 'Rick Sanchez',
       }),
     );
 

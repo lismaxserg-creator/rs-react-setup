@@ -1,5 +1,3 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
 import { CharactersApiError, getCharacters } from './charactersApi';
 
 import type { CharactersResponse, GetCharactersParams } from './types';
