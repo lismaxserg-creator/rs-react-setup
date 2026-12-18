@@ -119,3 +119,19 @@
   - **`/` redirects to plain `/characters`:** the loader adds `page=1`, so the rule lives in one place. The student accepts the extra step `/` → `/characters` → `/characters?page=1`.
   - **E2E mocks the Rick and Morty API with Playwright's `page.route()`:** otherwise CI depends on a third-party service, and a slow or failing API could break tests while the app works. E2E should check the app's user journeys, not someone else's server.
 - **TODO:** Change the `/` redirect; render the loader data in the list; mock the API in E2E when writing the specs.
+
+## 2026-12-18 — End of session
+
+- **Did:** Router, layouts, `/` redirect, details placeholder, API module and list loader are committed locally (last code commit `057772d`); nothing pushed. The list still shows hardcoded links.
+- **Options considered:** None this step.
+- **Decision & justification:** E2E structure (page-object helpers vs inline selectors) and which journeys to cover: Unresolved (not student's call) — not reached this session. Where the details loading indicator lives: Unresolved (not student's call) — the details loader is not written yet.
+- **Concepts explained:** None this step.
+- **TODO:** Change the `/` redirect to `/characters`; render the loader data in `CharactersLayout` with tests; then pagination, search, the details loader, the error UI and Retry, E2E specs with a mocked API, and deployment.
+
+## 2026-12-18 — Character list from loader data
+
+- **Did:** Student replaced the hardcoded links in `CharactersLayout` with loader data from `useLoaderData<typeof charactersLoader>()`: character names linking to `/characters/:id` with the current `page` and `search`, or a "No characters found" / "Page not found" message by `reason`. "Page not found" has a "Go to first page" link that sets `page=1` and keeps the other parameters. The `/` redirect now goes to plain `/characters`. Three component tests cover both messages and the link. Reviewed in the browser with the real API.
+- **Options considered:** None this step; it follows the loader design.
+- **Decision & justification:** Implementation of earlier decisions. Absolute links instead of relative: the absolute path "states the final address and does not depend on where the component sits in the route tree", while the relative one also works in the current structure. No link for "No characters found" yet: "without a search field it gives no extra action"; once search exists, the message sits next to the field (translated).
+- **Concepts explained:** `import type`: the student explained that the import is used only for `typeof charactersLoader`, so it is removed at compile time and the loader does not enter the component's runtime bundle.
+- **TODO:** Pagination controls, then search.
