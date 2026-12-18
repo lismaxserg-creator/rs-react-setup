@@ -158,4 +158,16 @@
   - **Separate `Pagination` component and one URL helper:** easier to test and no duplicated URL code.
   - **Keep the old list and show a loading message:** React Router keeps the current UI while the next route's data loads.
 - **Concepts explained:** None this step.
-- **TODO:** The browser's accessibility tree shows the inactive "Next" as a plain generic element, so `aria-disabled` on a `span` without a role is not announced; revisit. Add a test for the loading message.
+- **TODO:** None; follow-ups in the next entry.
+
+## 2026-12-18 — Pagination accessibility, loading test and search design
+
+- **Did:** Student replaced the inactive `span`s with disabled `<button>`s (the accessibility tree now shows `button "Previous"`), moved the loading message into a header row next to the heading so the list no longer shifts, split `CharactersLayout` into header and content parts, and tested the loading message with a deferred loader promise.
+- **Options considered:** Search: submit or search while typing; React Router `<Form>` or a custom form with `setSearchParams` / `navigate`; push or replace in history. Criteria: API requests, the Back button, resetting to page 1, testing. Reading: `Form` and `useSearchParams` in the React Router docs.
+- **Decision & justification** (translated from the student's answer):
+  - **Disabled `<button>` for inactive controls:** chosen after checking which roles support `aria-disabled`; no reason given in words yet.
+  - **Search on submit (Enter or a Search button):** no API request for every typed character; a new search always sets `page=1`.
+  - **`<Form method="get" action="/characters">`:** a semantic HTML form that navigates through React Router and runs the loader, so no hand-made submit logic.
+  - **Push:** each confirmed search adds a history entry, so Back returns to the previous search; this is the default for `<Form>`.
+- **Concepts explained:** None this step.
+- **TODO:** Fix the details panel position: since the pagination was added, the details render under the list instead of beside it. Then build the search form.
