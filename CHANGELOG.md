@@ -165,9 +165,21 @@
 - **Did:** Student replaced the inactive `span`s with disabled `<button>`s (the accessibility tree now shows `button "Previous"`), moved the loading message into a header row next to the heading so the list no longer shifts, split `CharactersLayout` into header and content parts, and tested the loading message with a deferred loader promise.
 - **Options considered:** Search: submit or search while typing; React Router `<Form>` or a custom form with `setSearchParams` / `navigate`; push or replace in history. Criteria: API requests, the Back button, resetting to page 1, testing. Reading: `Form` and `useSearchParams` in the React Router docs.
 - **Decision & justification** (translated from the student's answer):
-  - **Disabled `<button>` for inactive controls:** chosen after checking which roles support `aria-disabled`; no reason given in words yet.
+  - **Disabled `<button>` for inactive controls:** the browser gives a native button the disabled semantics in the accessibility tree, with no hand-written ARIA roles (translated, added 2026-12-19).
   - **Search on submit (Enter or a Search button):** no API request for every typed character; a new search always sets `page=1`.
   - **`<Form method="get" action="/characters">`:** a semantic HTML form that navigates through React Router and runs the loader, so no hand-made submit logic.
   - **Push:** each confirmed search adds a history entry, so Back returns to the previous search; this is the default for `<Form>`.
 - **Concepts explained:** None this step.
-- **TODO:** Fix the details panel position: since the pagination was added, the details render under the list instead of beside it. Then build the search form.
+- **TODO:** None; done in the next entry.
+
+## 2026-12-19 — Search form and details layout fix
+
+- **Did:** Student wrapped the search, list and pagination in `.characters-layout__main`, so the grid has three items (header, main, details) and the details sit beside the list again. Added `CharactersSearch` with React Router `<Form method="get" action="/characters">`, a hidden `page=1`, hidden inputs for other current parameters, and a controlled input that is reset with `key={location.search}`. Added 3 search tests and the first E2E spec, which mocks the API with `page.route()` and checks the details position by bounding boxes. Checked in the browser: searching from `/characters/1?page=3` goes to `/characters?page=1&search=...`, and Back restores the URL and the empty field.
+- **Options considered:** Layout fix: change the grid or wrap some items; checked by a jsdom unit test or a Playwright E2E. Search details: how `page=1` and other parameters reach a GET form, what an empty search puts in the URL, and how the field follows Back (`defaultValue`, `value`, `key`).
+- **Decision & justification** (translated from the student's answer):
+  - **One `.characters-layout__main` wrapper:** with the pagination in column 1 of a new row, the `<aside>` went next to it; three grid items put the details beside the list.
+  - **Check the layout in Playwright:** jsdom does not compute CSS Grid geometry, so element coordinates must be measured in a real browser.
+  - **`page=1` and other parameters as hidden inputs:** a GET form sends only its own fields.
+  - **Empty or blank search is left out of the URL:** `/characters?page=1&sort=name` instead of `search=`, so the URL is cleaner and one state has one form.
+- **Concepts explained:** CSS Grid auto-placement: the student traced why the `<aside>` landed in the pagination row.
+- **TODO:** Leading and trailing spaces stay in the URL (`search=++morty+`); decide whether to trim before submit. The E2E spec locates the list by CSS class; settle the E2E structure and locator style before writing more specs.
