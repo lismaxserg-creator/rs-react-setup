@@ -135,3 +135,27 @@
 - **Decision & justification:** Implementation of earlier decisions. Absolute links instead of relative: the absolute path "states the final address and does not depend on where the component sits in the route tree", while the relative one also works in the current structure. No link for "No characters found" yet: "without a search field it gives no extra action"; once search exists, the message sits next to the field (translated).
 - **Concepts explained:** `import type`: the student explained that the import is used only for `typeof charactersLoader`, so it is removed at compile time and the loader does not enter the component's runtime bundle.
 - **TODO:** Pagination controls, then search.
+
+## 2026-12-18 — Pagination design
+
+- **Did:** Student chose how pagination looks and works. No code yet.
+- **Options considered:** Controls: previous/next only, page numbers, or previous/next with "Page X of Y"; judged by what the API returns, 40+ pages without a search, and phone screens. Navigation: `Link` with a ready URL, or a button calling `navigate` / `setSearchParams`; judged by opening in a new tab, screen readers and testing. Next/previous availability: `info.next` / `info.prev`, or comparing `page` with `info.pages`. Reading: `useSearchParams` and `Link` in the React Router docs.
+- **Decision & justification** (translated from the student's answer):
+  - **Previous, Next and "Page X of Y":** the API gives the total page count, and this layout stays usable with 40+ pages, especially on a phone.
+  - **`Link`:** links can be opened in a new tab, copied and used with browser history, which fits the URL being the source of state.
+  - **`info.prev` / `info.next` for availability:** the API already says whether those pages exist; the current page comes from the URL and the total from `info.pages`.
+  - **No pagination on "No characters found" or "Page not found":** it only makes sense after a successful load.
+- **Concepts explained:** None this step.
+- **TODO:** None; settled in the next entry.
+
+## 2026-12-18 — Pagination controls and loading state
+
+- **Did:** Student added `Pagination.tsx` (Previous, "Page X of Y", Next), a shared `createCharactersPageDestination` helper used by Previous, Next and "Go to first page", and a "Loading characters..." message from `useNavigation` while the list loads. Five pagination tests and two new layout checks. Reviewed in the browser with the real API.
+- **Options considered:** On the first or last page: hide the control, or show it inactive; judged by layout stability and what a screen reader hears, given that `Link` has no `disabled`. With a character open, paging keeps `/characters/:id` or goes to `/characters`; judged by user expectation, whether the selected character should be in the visible list, and the task's rule that the URL reflects page and selected item.
+- **Decision & justification** (translated from the student's answer):
+  - **Inactive `<span aria-disabled="true">` instead of a link:** the controls stay in place and the layout does not jump; the student expected screen readers to announce the disabled state.
+  - **Paging closes the details:** otherwise the panel would show a character from the previous page who is no longer in the visible list.
+  - **Separate `Pagination` component and one URL helper:** easier to test and no duplicated URL code.
+  - **Keep the old list and show a loading message:** React Router keeps the current UI while the next route's data loads.
+- **Concepts explained:** None this step.
+- **TODO:** The browser's accessibility tree shows the inactive "Next" as a plain generic element, so `aria-disabled` on a `span` without a role is not announced; revisit. Add a test for the loading message.
