@@ -1,4 +1,5 @@
 import { Link, useLocation, useParams } from 'react-router';
+
 import './CharacterDetails.css';
 
 export function CharacterDetails() {
@@ -6,9 +7,9 @@ export function CharacterDetails() {
   const location = useLocation();
 
   return (
-    <aside className="details">
-      <div className="details-header">
-        <h2 className="details-title">Character #{id}</h2>
+    <aside className="character-details" aria-label="Character details">
+      <header className="character-details__header">
+        <h2 className="character-details__title">Character #{id}</h2>
 
         <Link
           to={{
@@ -16,13 +17,13 @@ export function CharacterDetails() {
             search: location.search,
           }}
           relative="path"
-          className="details-close"
+          className="character-details__close"
         >
-          ✕ Close
+          Close
         </Link>
-      </div>
+      </header>
 
-      <div className="details-body">
+      <div className="character-details__content">
         <p>
           Placeholder details for character ID: <strong>{id}</strong>
         </p>

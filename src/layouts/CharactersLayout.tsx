@@ -9,16 +9,13 @@ import {
 
 import type { charactersLoader } from '../router/charactersLoader';
 
+import { CharactersSearch } from '../components/CharactersSearch';
 import { Pagination } from '../components/Pagination';
 import { createCharactersPageDestination } from '../utils/charactersPageUrl';
 
 import './CharactersLayout.css';
 
-interface CharactersHeaderProps {
-  isLoading: boolean;
-}
-
-function CharactersHeader({ isLoading }: CharactersHeaderProps) {
+function CharactersHeader({ isLoading }: { isLoading: boolean }) {
   return (
     <header className="characters-layout__header">
       <h1 className="characters-layout__title">Characters</h1>
@@ -87,7 +84,10 @@ export function CharactersLayout() {
     <section className="characters-layout" aria-busy={isLoadingCharacters}>
       <CharactersHeader isLoading={isLoadingCharacters} />
 
-      <CharactersContent />
+      <div className="characters-layout__main">
+        <CharactersSearch />
+        <CharactersContent />
+      </div>
 
       <Outlet />
     </section>

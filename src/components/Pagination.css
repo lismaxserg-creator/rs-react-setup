@@ -1,6 +1,5 @@
 .characters-pagination {
   display: flex;
-  grid-column: 1;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
