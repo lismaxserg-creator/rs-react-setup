@@ -12,6 +12,7 @@ import type { charactersLoader } from '../router/charactersLoader';
 import { CharactersSearch } from '../components/CharactersSearch';
 import { Pagination } from '../components/Pagination';
 import { createCharactersPageDestination } from '../utils/charactersPageUrl';
+import { stripBasePath } from '../utils/stripBasePath';
 
 import './CharactersLayout.css';
 
@@ -86,16 +87,20 @@ function CharactersContent() {
 
 export function CharactersLayout() {
   const navigation = useNavigation();
+  const location = useLocation();
+
+  const navigationPathname = navigation.location
+    ? stripBasePath(navigation.location.pathname)
+    : undefined;
 
   const isLoadingCharacters =
-    navigation.state === 'loading' && navigation.location?.pathname === '/characters';
-
-  const targetPath = navigation.location?.pathname ?? '';
+    navigation.state === 'loading' && navigationPathname === '/characters';
 
   const isLoadingCharacter =
     navigation.state === 'loading' &&
-    /^\/characters\/[^/]+$/u.test(targetPath) &&
-    targetPath !== location.pathname;
+    navigationPathname !== undefined &&
+    /^\/characters\/[^/]+$/u.test(navigationPathname) &&
+    navigationPathname !== location.pathname;
 
   return (
     <section className="characters-layout" aria-busy={isLoadingCharacters}>

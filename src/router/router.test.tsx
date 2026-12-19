@@ -63,10 +63,38 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
 
 describe('Application routes', () => {
+  it('redirects the GitHub Pages root without duplicating the basename', async () => {
+    const basename = '/rs-react-setup/routing/';
+
+    vi.stubEnv('BASE_URL', basename);
+
+    const router = createMemoryRouter(routes, {
+      basename,
+      initialEntries: [basename],
+    });
+
+    render(<RouterProvider router={router} />);
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Characters',
+      }),
+    ).toBeVisible();
+
+    expect(
+      await screen.findByRole('link', {
+        name: 'Rick Sanchez',
+      }),
+    ).toBeVisible();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('redirects the root route to the characters page', async () => {
     const router = createMemoryRouter(routes, {
       initialEntries: ['/'],

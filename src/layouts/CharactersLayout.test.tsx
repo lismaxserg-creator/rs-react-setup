@@ -7,7 +7,7 @@ import { CharactersLayout } from './CharactersLayout';
 
 import { act } from 'react';
 
-import type { CharactersApiResult } from '../api/types';
+import type { Character, CharactersApiResult } from '../api/types';
 
 function renderCharactersLayout(result: CharactersApiResult, initialEntry: string) {
   const router = createMemoryRouter(
@@ -46,6 +46,7 @@ function createDeferred<T>() {
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllEnvs();
 });
 
 describe('CharactersLayout', () => {
@@ -157,6 +158,9 @@ describe('CharactersLayout', () => {
     };
 
     const pendingPage = createDeferred<CharactersApiResult>();
+    const basename = '/rs-react-setup/routing/';
+
+    vi.stubEnv('BASE_URL', basename);
 
     const router = createMemoryRouter(
       [
@@ -171,7 +175,8 @@ describe('CharactersLayout', () => {
         },
       ],
       {
-        initialEntries: ['/characters?page=1'],
+        basename,
+        initialEntries: [`${basename}characters?page=1`],
       },
     );
 
@@ -216,5 +221,75 @@ describe('CharactersLayout', () => {
         name: 'Rick Sanchez',
       }),
     ).not.toBeInTheDocument();
+  });
+
+  it('shows the character loading fallback when deployed under a basename', async () => {
+    const basename = '/rs-react-setup/routing/';
+    const pendingCharacter = createDeferred<Character>();
+
+    const charactersResult: CharactersApiResult = {
+      kind: 'success',
+      data: {
+        info: {
+          count: 1,
+          pages: 1,
+          next: null,
+          prev: null,
+        },
+        results: [
+          {
+            id: 3,
+            name: 'Summer Smith',
+            status: 'Alive',
+            species: 'Human',
+            image: 'https://rickandmortyapi.com/api/character/avatar/3.jpeg',
+          },
+        ],
+      },
+    };
+
+    const character: Character = {
+      id: 3,
+      name: 'Summer Smith',
+      status: 'Alive',
+      species: 'Human',
+      image: 'https://rickandmortyapi.com/api/character/avatar/3.jpeg',
+    };
+
+    vi.stubEnv('BASE_URL', basename);
+
+    const router = createMemoryRouter(
+      [
+        {
+          path: '/characters',
+          loader: () => charactersResult,
+          element: <CharactersLayout />,
+          children: [
+            {
+              path: ':id',
+              loader: () => pendingCharacter.promise,
+              element: <p>Character details</p>,
+            },
+          ],
+        },
+      ],
+      {
+        basename,
+        initialEntries: [`${basename}characters?page=1`],
+      },
+    );
+
+    render(<RouterProvider router={router} />);
+
+    fireEvent.click(await screen.findByRole('link', { name: 'Summer Smith' }));
+
+    expect(await screen.findByText('Loading character...')).toBeInTheDocument();
+
+    await act(async () => {
+      pendingCharacter.resolve(character);
+      await pendingCharacter.promise;
+    });
+
+    expect(await screen.findByText('Character details')).toBeInTheDocument();
   });
 });

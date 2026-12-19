@@ -1,6 +1,6 @@
-import { cleanup, render, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 
-import { createMemoryRouter, Outlet, type RouteObject } from 'react-router';
+import { createMemoryRouter, Outlet, useLocation, type RouteObject } from 'react-router';
 
 import { RouterProvider } from 'react-router/dom';
 
@@ -33,6 +33,12 @@ function createResponse(body: unknown): Response {
       'Content-Type': 'application/json',
     },
   });
+}
+
+function LocationProbe() {
+  const location = useLocation();
+
+  return <output>{`${location.pathname}${location.search}`}</output>;
 }
 
 const testRoutes: RouteObject[] = [
@@ -80,10 +86,36 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
 
 describe('charactersLoader', () => {
+  it('redirects to page=1 without duplicating the basename', async () => {
+    const basename = '/rs-react-setup/routing/';
+
+    vi.stubEnv('BASE_URL', basename);
+
+    const router = createMemoryRouter(
+      [
+        {
+          path: '/characters',
+          loader: charactersLoader,
+          element: <LocationProbe />,
+        },
+      ],
+      {
+        basename,
+        initialEntries: [`${basename}characters`],
+      },
+    );
+
+    render(<RouterProvider router={router} />);
+
+    expect(await screen.findByText('/characters?page=1')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('redirects to page=1 when page parameter is missing', async () => {
     const router = await renderAt('/characters');
 
