@@ -5,6 +5,8 @@ import { RouterProvider } from 'react-router/dom';
 
 import { routes } from './router';
 
+import type { CharactersResponse } from '../api/types';
+
 const fetchMock = vi.fn<typeof fetch>();
 
 const mockCharacterResponse = {
@@ -15,7 +17,7 @@ const mockCharacterResponse = {
   image: 'https://rickandmortyapi.com/api/character/avatar/1.jpeg',
 };
 
-const mockCharactersResponse = {
+const mockCharactersResponse: CharactersResponse = {
   info: {
     count: 1,
     pages: 1,
@@ -33,9 +35,10 @@ const mockCharactersResponse = {
   ],
 };
 
-function createResponse(body: unknown): Response {
+function createResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
-    status: 200,
+    status,
+    statusText: status === 500 ? 'Internal Server Error' : status === 404 ? 'Not Found' : 'OK',
     headers: {
       'Content-Type': 'application/json',
     },
@@ -121,5 +124,54 @@ describe('Application routes', () => {
     });
 
     expect(router.state.location.search).toBe('?page=2&search=rick');
+  });
+
+  it('retries the characters loader after a server error', async () => {
+    fetchMock.mockReset();
+
+    fetchMock
+      .mockResolvedValueOnce(createResponse({ error: 'Internal Server Error' }, 500))
+      .mockResolvedValueOnce(createResponse(mockCharactersResponse));
+
+    const router = createMemoryRouter(routes, {
+      initialEntries: ['/characters?page=1'],
+    });
+
+    render(<RouterProvider router={router} />);
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(router.state.errors).not.toBeNull();
+    });
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Unable to load characters',
+      }),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByText('The request failed with status 500. Please try again.'),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByRole('link', {
+        name: 'Go to About',
+      }),
+    ).toHaveAttribute('href', '/about');
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Retry',
+      }),
+    );
+
+    expect(
+      await screen.findByRole('link', {
+        name: 'Rick Sanchez',
+      }),
+    ).toBeInTheDocument();
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

@@ -8,6 +8,7 @@ import { NotFoundPage } from '../pages/NotFoundPage';
 import { charactersLoader } from './charactersLoader';
 import { characterDetailsLoader } from './characterDetailsLoader';
 import { CharacterDetailsError } from '../components/CharacterDetailsError';
+import { CharactersError } from '../components/CharactersError';
 
 function CharactersHydrateFallback() {
   return <output>Loading characters...</output>;
@@ -52,6 +53,7 @@ export const routes = [
         HydrateFallback: CharactersHydrateFallback,
         shouldRevalidate: shouldRevalidateCharacters,
         element: <CharactersLayout />,
+        errorElement: <CharactersError />,
         children: [
           {
             path: ':id',
