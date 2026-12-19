@@ -245,3 +245,19 @@
 - **Decision & justification:** Integration test, "it checks what matters to the user: on Retry the details reload and the list is not requested again" (translated). List `errorElement` on `characters`: "it replaces the whole `CharactersLayout`, including search and list, but keeps `AppLayout`; no separate 404 case, since `getCharacters` already turns 404 into `not-found`, shown as an empty state" (translated).
 - **Concepts explained:** Checking that a test can fail: the student commented out `shouldRevalidate`, the Retry test failed with two list requests instead of one, then restored the line and the test passed again.
 - **TODO:** The branch where list params change (`router.tsx:33`) has no test. Next: write the list `errorElement` with Retry.
+
+## 2026-12-19 — Retry for the list and `shouldRevalidate`
+
+- **Did:** Before writing the list `errorElement`, the student traced what `revalidate()` does with `shouldRevalidateCharacters`. No code yet.
+- **Options considered:** Not a choice yet: a prediction to check. Reading: `shouldRevalidate` in the React Router docs.
+- **Decision & justification:** Student's prediction: "on `revalidate()` the current and next URL are the same, so `listParamsChanged` is false, our function returns false and blocks the list loader, even though `defaultShouldRevalidate` is true" (translated). Still to be checked with a test, since the function may not be consulted for a route whose loader threw and has no data.
+- **Concepts explained:** None this step.
+- **TODO:** Write a failing-first test: list request fails with 500, Retry, list appears. Then decide how Retry should work based on the result.
+
+## 2026-12-19 — List error boundary with Retry
+
+- **Did:** Student added `CharactersError` as the `errorElement` of `characters`: heading "Unable to load characters", a message with the HTTP status (or a connection hint when there is none), Retry through `useRevalidator`, and a "Go to About" link as a way out. A router test fails the first list request with 500, presses Retry and sees the list, with two list requests in total.
+- **Options considered:** How the user leaves the error screen when Retry does not help; whether `shouldRevalidate` blocks Retry.
+- **Decision & justification:** The test passed, so the earlier prediction did not hold: Retry reloads the list even though `shouldRevalidateCharacters` would return false for the same URL. "Go to About" chosen as the way out; no reason stated yet.
+- **Concepts explained:** A route whose loader threw has no data, so the router reloads it on revalidation instead of keeping it.
+- **TODO:** Student to explain in their own words why the prediction was wrong. The network-error branch of `CharactersError` (no status) has no test.
