@@ -1,4 +1,10 @@
-import type { CharactersApiResult, CharactersResponse, GetCharactersParams } from './types';
+import type {
+  CharactersApiResult,
+  CharactersResponse,
+  GetCharactersParams,
+  Character,
+  GetCharacterParams,
+} from './types';
 
 const CHARACTERS_API_URL = 'https://rickandmortyapi.com/api/character';
 
@@ -74,4 +80,39 @@ export async function getCharacters({
     kind: 'success',
     data,
   };
+}
+
+function isCharacter(value: unknown): value is Character {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+
+  return (
+    'id' in value &&
+    typeof value.id === 'number' &&
+    'name' in value &&
+    typeof value.name === 'string' &&
+    'status' in value &&
+    (value.status === 'Alive' || value.status === 'Dead' || value.status === 'unknown') &&
+    'species' in value &&
+    typeof value.species === 'string' &&
+    'image' in value &&
+    typeof value.image === 'string'
+  );
+}
+
+export async function getCharacter({ id, signal }: GetCharacterParams): Promise<Character> {
+  const response = await fetch(`${CHARACTERS_API_URL}/${id}`, { signal });
+
+  if (!response.ok) {
+    throw createApiError(response);
+  }
+
+  const data: unknown = await response.json();
+
+  if (!isCharacter(data)) {
+    throw new Error('Invalid character response from API');
+  }
+
+  return data;
 }

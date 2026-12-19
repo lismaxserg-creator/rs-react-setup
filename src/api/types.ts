@@ -37,3 +37,8 @@ export type CharactersApiResult =
       kind: 'not-found';
       reason: CharactersNotFoundReason;
     };
+
+export interface GetCharacterParams {
+  id: number;
+  signal: AbortSignal;
+}

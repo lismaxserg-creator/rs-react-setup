@@ -1,8 +1,21 @@
-import { CharactersApiError, getCharacters } from './charactersApi';
+import { CharactersApiError, getCharacters, getCharacter } from './charactersApi';
 
-import type { CharactersResponse, GetCharactersParams } from './types';
+import type {
+  CharactersResponse,
+  GetCharactersParams,
+  Character,
+  GetCharacterParams,
+} from './types';
 
 const fetchMock = vi.fn<typeof fetch>();
+
+const mockCharacter: Character = {
+  id: 5,
+  name: 'Rick Sanchez',
+  status: 'Alive',
+  species: 'Human',
+  image: 'https://rickandmortyapi.com/api/character/avatar/5.jpeg',
+};
 
 const mockCharactersResponse: CharactersResponse = {
   info: {
@@ -21,6 +34,14 @@ const mockCharactersResponse: CharactersResponse = {
     },
   ],
 };
+
+function createCharacterParams(overrides: Partial<GetCharacterParams> = {}): GetCharacterParams {
+  return {
+    id: 5,
+    signal: new AbortController().signal,
+    ...overrides,
+  };
+}
 
 function createResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body) ?? null, {
@@ -250,5 +271,81 @@ describe('getCharacters', () => {
 
     expect(url.searchParams.get('page')).toBe('1');
     expect(url.searchParams.get('name')).toBe('Rick');
+  });
+});
+
+describe('getCharacter', () => {
+  it('returns character details on success', async () => {
+    fetchMock.mockResolvedValue(createResponse(mockCharacter));
+
+    const signal = new AbortController().signal;
+
+    const result = await getCharacter(createCharacterParams({ signal }));
+
+    expect(result).toEqual(mockCharacter);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    const [input, options] = fetchMock.mock.calls[0]!;
+    const url = new URL(String(input));
+
+    expect(url.origin).toBe('https://rickandmortyapi.com');
+    expect(url.pathname).toBe('/api/character/5');
+    expect(options?.signal).toBe(signal);
+  });
+
+  it('throws CharactersApiError when character does not exist', async () => {
+    fetchMock.mockResolvedValue(createResponse({ error: 'Character not found' }, 404));
+
+    await expect(getCharacter(createCharacterParams())).rejects.toMatchObject({
+      name: 'CharactersApiError',
+      status: 404,
+    });
+  });
+
+  it('throws CharactersApiError when API responds with 500', async () => {
+    fetchMock.mockResolvedValue(createResponse({ error: 'Internal Server Error' }, 500));
+
+    await expect(getCharacter(createCharacterParams())).rejects.toMatchObject({
+      name: 'CharactersApiError',
+      status: 500,
+    });
+  });
+
+  it('propagates network errors', async () => {
+    const networkError = new Error('Network error');
+
+    fetchMock.mockRejectedValue(networkError);
+
+    await expect(getCharacter(createCharacterParams())).rejects.toBe(networkError);
+  });
+
+  it('propagates AbortError when request is cancelled', async () => {
+    const abortError = Object.assign(new Error('Request was aborted'), { name: 'AbortError' });
+
+    fetchMock.mockRejectedValue(abortError);
+
+    const signal = new AbortController().signal;
+
+    await expect(getCharacter(createCharacterParams({ signal }))).rejects.toBe(abortError);
+
+    const [, options] = fetchMock.mock.calls[0]!;
+
+    expect(options?.signal).toBe(signal);
+  });
+
+  it('throws when API returns an invalid character response', async () => {
+    fetchMock.mockResolvedValue(
+      createResponse({
+        id: 5,
+        name: 'Rick Sanchez',
+        status: 'Alive',
+        species: 'Human',
+        // image is missing
+      }),
+    );
+
+    await expect(getCharacter(createCharacterParams())).rejects.toThrow(
+      'Invalid character response from API',
+    );
   });
 });
