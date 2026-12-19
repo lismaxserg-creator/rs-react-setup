@@ -237,3 +237,11 @@
 - **Decision & justification:** `shouldRevalidate` on `characters` skips the list loader when `page` and `search` have not changed, "so as not to reload the list if its parameters did not change" (translated). Portrait `alt=""`: "the name is already announced in the `h2`, the image is an illustration, so repeating the name adds nothing" (translated). `.character-details__loading` moved to `CharacterDetails.css`, where the block lives.
 - **Concepts explained:** None this step.
 - **TODO:** `shouldRevalidateCharacters` has no test (router.tsx coverage 83%), and its type import sits mid-file. Next: the list route's `errorElement` with Retry, then E2E journeys.
+
+## 2026-12-19 — Retry test and list error boundary
+
+- **Did:** Student added an integration test on the real `routes` with `createMemoryRouter`: the details request fails with 500, Retry loads the character, and the list was requested once while the details were requested twice. The type import in `router.tsx` moved to the top, the test moved into the `describe` block, and the `../api/types` imports were merged.
+- **Options considered:** Test `shouldRevalidateCharacters` directly with two URLs, or through the router after Retry. For the list error: `errorElement` on `characters`, and whether it needs a separate 404 case. Criteria: what the test proves to the user, what stays on screen when the list fails.
+- **Decision & justification:** Integration test, "it checks what matters to the user: on Retry the details reload and the list is not requested again" (translated). List `errorElement` on `characters`: "it replaces the whole `CharactersLayout`, including search and list, but keeps `AppLayout`; no separate 404 case, since `getCharacters` already turns 404 into `not-found`, shown as an empty state" (translated).
+- **Concepts explained:** Checking that a test can fail: the student commented out `shouldRevalidate`, the Retry test failed with two list requests instead of one, then restored the line and the test passed again.
+- **TODO:** The branch where list params change (`router.tsx:33`) has no test. Next: write the list `errorElement` with Retry.
