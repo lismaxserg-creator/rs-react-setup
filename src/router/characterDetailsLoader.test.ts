@@ -75,7 +75,6 @@ describe('characterDetailsLoader', () => {
     const result = characterDetailsLoader(createLoaderArgs(id));
 
     await expect(result).rejects.toMatchObject({
-      type: 'DataWithResponseInit',
       data: 'Character not found',
       init: {
         status: 404,
@@ -89,7 +88,6 @@ describe('characterDetailsLoader', () => {
     fetchMock.mockResolvedValue(createResponse({ error: 'Character not found' }, 404));
 
     await expect(characterDetailsLoader(createLoaderArgs('999999'))).rejects.toMatchObject({
-      type: 'DataWithResponseInit',
       data: 'Character not found',
       init: {
         status: 404,

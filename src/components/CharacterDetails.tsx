@@ -1,15 +1,17 @@
-import { Link, useLocation, useParams } from 'react-router';
+import { Link, useLoaderData, useLocation } from 'react-router';
+
+import type { characterDetailsLoader } from '../router/characterDetailsLoader';
 
 import './CharacterDetails.css';
 
 export function CharacterDetails() {
-  const { id } = useParams();
+  const character = useLoaderData<typeof characterDetailsLoader>();
   const location = useLocation();
 
   return (
     <aside className="character-details" aria-label="Character details">
       <header className="character-details__header">
-        <h2 className="character-details__title">Character #{id}</h2>
+        <h2 className="character-details__title">{character.name}</h2>
 
         <Link
           to={{
@@ -24,9 +26,19 @@ export function CharacterDetails() {
       </header>
 
       <div className="character-details__content">
-        <p>
-          Placeholder details for character ID: <strong>{id}</strong>
-        </p>
+        <img src={character.image} alt="" className="character-details__image" />
+
+        <dl className="character-details__properties">
+          <div>
+            <dt>Status</dt>
+            <dd>{character.status}</dd>
+          </div>
+
+          <div>
+            <dt>Species</dt>
+            <dd>{character.species}</dd>
+          </div>
+        </dl>
       </div>
     </aside>
   );

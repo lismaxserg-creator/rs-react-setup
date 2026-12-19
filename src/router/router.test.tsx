@@ -7,6 +7,14 @@ import { routes } from './router';
 
 const fetchMock = vi.fn<typeof fetch>();
 
+const mockCharacterResponse = {
+  id: 1,
+  name: 'Rick Sanchez',
+  status: 'Alive',
+  species: 'Human',
+  image: 'https://rickandmortyapi.com/api/character/avatar/1.jpeg',
+};
+
 const mockCharactersResponse = {
   info: {
     count: 1,
@@ -37,7 +45,15 @@ function createResponse(body: unknown): Response {
 beforeEach(() => {
   fetchMock.mockReset();
 
-  fetchMock.mockImplementation(() => Promise.resolve(createResponse(mockCharactersResponse)));
+  fetchMock.mockImplementation((input) => {
+    const pathname = new URL(String(input)).pathname;
+
+    const body = /\/api\/character\/\d+$/u.test(pathname)
+      ? mockCharacterResponse
+      : mockCharactersResponse;
+
+    return Promise.resolve(createResponse(body));
+  });
 
   vi.stubGlobal('fetch', fetchMock);
 });

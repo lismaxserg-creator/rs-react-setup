@@ -15,6 +15,16 @@ import { createCharactersPageDestination } from '../utils/charactersPageUrl';
 
 import './CharactersLayout.css';
 
+function CharacterDetailsFallback() {
+  return (
+    <aside className="character-details" aria-label="Character details" aria-busy="true">
+      <output className="character-details__loading" aria-live="polite">
+        Loading character...
+      </output>
+    </aside>
+  );
+}
+
 function CharactersHeader({ isLoading }: { isLoading: boolean }) {
   return (
     <header className="characters-layout__header">
@@ -80,6 +90,13 @@ export function CharactersLayout() {
   const isLoadingCharacters =
     navigation.state === 'loading' && navigation.location?.pathname === '/characters';
 
+  const targetPath = navigation.location?.pathname ?? '';
+
+  const isLoadingCharacter =
+    navigation.state === 'loading' &&
+    /^\/characters\/[^/]+$/u.test(targetPath) &&
+    targetPath !== location.pathname;
+
   return (
     <section className="characters-layout" aria-busy={isLoadingCharacters}>
       <CharactersHeader isLoading={isLoadingCharacters} />
@@ -89,7 +106,7 @@ export function CharactersLayout() {
         <CharactersContent />
       </section>
 
-      <Outlet />
+      {isLoadingCharacter ? <CharacterDetailsFallback /> : <Outlet />}
     </section>
   );
 }

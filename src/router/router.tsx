@@ -6,9 +6,33 @@ import { CharacterDetails } from '../components/CharacterDetails';
 import { AboutPage } from '../pages/AboutPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { charactersLoader } from './charactersLoader';
+import { characterDetailsLoader } from './characterDetailsLoader';
+import { CharacterDetailsError } from '../components/CharacterDetailsError';
 
 function CharactersHydrateFallback() {
   return <output>Loading characters...</output>;
+}
+
+import type { ShouldRevalidateFunctionArgs } from 'react-router';
+
+function shouldRevalidateCharacters({
+  currentUrl,
+  nextUrl,
+  defaultShouldRevalidate,
+}: ShouldRevalidateFunctionArgs): boolean {
+  const currentPage = currentUrl.searchParams.get('page');
+  const nextPage = nextUrl.searchParams.get('page');
+
+  const currentSearch = currentUrl.searchParams.get('search') ?? '';
+  const nextSearch = nextUrl.searchParams.get('search') ?? '';
+
+  const listParamsChanged = currentPage !== nextPage || currentSearch !== nextSearch;
+
+  if (!listParamsChanged) {
+    return false;
+  }
+
+  return defaultShouldRevalidate;
 }
 
 export const routes = [
@@ -28,11 +52,14 @@ export const routes = [
         path: 'characters',
         loader: charactersLoader,
         HydrateFallback: CharactersHydrateFallback,
+        shouldRevalidate: shouldRevalidateCharacters,
         element: <CharactersLayout />,
         children: [
           {
             path: ':id',
+            loader: characterDetailsLoader,
             element: <CharacterDetails />,
+            errorElement: <CharacterDetailsError />,
           },
         ],
       },

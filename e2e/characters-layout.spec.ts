@@ -18,6 +18,14 @@ const charactersResponse = {
   ],
 };
 
+const characterResponse = {
+  id: 1,
+  name: 'Rick Sanchez',
+  status: 'Alive',
+  species: 'Human',
+  image: 'https://rickandmortyapi.com/api/character/avatar/1.jpeg',
+};
+
 test('renders character details beside the characters list', async ({ page }) => {
   await page.setViewportSize({
     width: 1280,
@@ -25,10 +33,14 @@ test('renders character details beside the characters list', async ({ page }) =>
   });
 
   await page.route('**/api/character**', async (route) => {
+    const pathname = new URL(route.request().url()).pathname;
+
+    const body = /\/api\/character\/\d+$/u.test(pathname) ? characterResponse : charactersResponse;
+
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify(charactersResponse),
+      body: JSON.stringify(body),
     });
   });
 
