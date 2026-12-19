@@ -1,4 +1,4 @@
-import { isRouteErrorResponse, Link, useRevalidator, useRouteError } from 'react-router';
+import { isRouteErrorResponse, useRevalidator, useRouteError } from 'react-router';
 
 import { CharactersApiError } from '../api/charactersApi';
 
@@ -34,9 +34,6 @@ export function CharactersError() {
         >
           {isRetrying ? 'Retrying...' : 'Retry'}
         </button>
-        <Link to="/about" className="characters-error__link">
-          Go to About
-        </Link>
       </div>
     </section>
   );

@@ -154,12 +154,6 @@ describe('Application routes', () => {
       screen.getByText('The request failed with status 500. Please try again.'),
     ).toBeInTheDocument();
 
-    expect(
-      screen.getByRole('link', {
-        name: 'Go to About',
-      }),
-    ).toHaveAttribute('href', '/about');
-
     fireEvent.click(
       screen.getByRole('button', {
         name: 'Retry',
@@ -173,5 +167,22 @@ describe('Application routes', () => {
     ).toBeInTheDocument();
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows a network error message when the request fails', async () => {
+    fetchMock.mockReset();
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+
+    const router = createMemoryRouter(routes, {
+      initialEntries: ['/characters?page=1'],
+    });
+
+    render(<RouterProvider router={router} />);
+
+    expect(
+      await screen.findByText('Check your internet connection and try again.'),
+    ).toBeInTheDocument();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
