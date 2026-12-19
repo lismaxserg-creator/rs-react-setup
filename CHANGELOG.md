@@ -282,3 +282,11 @@
 - **Decision & justification:** Implementation of the logged E2E structure: overrides are functions that get the parsed query or id and may return nothing to fall back to the default data; the default data computes pages from the filtered list. The redirect spec was restored after the question whether the unit test is enough; no reason stated.
 - **Concepts explained:** None this step.
 - **TODO:** `example.spec.ts` still calls the real API, against the decision to mock it in E2E. E2E files are not type-checked by `tsc` (`tsconfig.json` includes only `src`). Remaining journeys: details open/close, search, 404, direct link, Back after search.
+
+## 2026-12-19 — E2E journeys
+
+- **Did:** Student renamed `example.spec.ts` to `navigation.spec.ts` and mocked the API there: the root redirect and the 404 page with its link back. Added `characters-details.spec.ts` (open and close details keeping `page=2`; direct visit to `/characters/3?page=2` shows the list and the details) and `characters-search.spec.ts` (search resets to page 1, empty state, Back restores the URL and the field). All required journeys are covered; 9 E2E tests pass against the built app. Not committed yet.
+- **Options considered:** Where the redirect test belongs: its own file or a navigation spec next to the 404.
+- **Decision & justification:** Navigation spec, "the redirect test logically belongs to navigation, like the 404 check" (translated). The mock is set up before `page.goto('/')`.
+- **Concepts explained:** None this step.
+- **TODO:** The Close link and the search box are found by role without a name. Check that a journey fails when the feature breaks. Next: deployment with SPA fallback.
