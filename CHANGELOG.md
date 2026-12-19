@@ -306,3 +306,19 @@
 - **Decision & justification:** Pass `import.meta.env.BASE_URL` as `basename`, "so React Router uses the same `base` Vite got at build time, including one passed on the command line; the router strips the prefix when matching, so `<Navigate to="/characters">` leads to `/rs-react-setup/routing/characters`" (translated).
 - **Concepts explained:** None this step.
 - **TODO:** Make the change in `createAppRouter`, then check a local build and preview under `/rs-react-setup/routing/`: root redirect, opening a character, reload on a nested URL.
+
+## 2026-12-19 — First deploy and basename check
+
+- **Did:** Pushed `routing_lismaxserg-creator` at the student's request; CI run 14 passed and the course workflow deployed the site. Without `basename` the deployed root shows the app's 404 page. The student then added `basename: import.meta.env.BASE_URL` to `createAppRouter` and changed the list loading check in `CharactersLayout` to compare against `${BASE_URL}characters`. Checked a local build under `/rs-react-setup/routing/`: direct visits, opening and closing details, Next, the search form action and the 404 link all stay inside the sub-path, and the list indicator shows. Not committed yet.
+- **Options considered:** None new.
+- **Decision & justification:** Implementation of the logged basename decision.
+- **Concepts explained:** `useLocation()` gives the path without the basename, while `useNavigation().location` keeps it.
+- **TODO:** See the next entry.
+
+## 2026-12-19 — Sub-path fixes
+
+- **Did:** Found in the sub-path build: the `/` redirect doubled the prefix (`charactersLoader` built its redirect from the full `request.url` path) and the details placeholder never appeared (its check compared a full path with a basename-free one). Student added `stripBasePath(pathname, baseUrl = import.meta.env.BASE_URL)` with four unit tests, used it in the loader redirect and in both loading checks in `CharactersLayout`, and added tests that run the router with a `basename` and a stubbed `BASE_URL`: root redirect, loader redirect, and the details placeholder. 56 unit tests pass. Checked a sub-path build: `/` opens `…/routing/characters?page=1`, the details placeholder and the list indicator show, `?search=rick` gets `page=1`. Not committed yet.
+- **Options considered:** How to catch sub-path bugs before deploying: unit tests with a `basename`, or E2E built with the CI `--base`.
+- **Decision & justification:** Unit tests with a `basename`; no reason stated in words.
+- **Concepts explained:** A loader's `request.url` carries the full path, and a redirect from a loader is resolved under the basename again.
+- **TODO:** E2E first failed locally because a sub-path `pnpm preview` was still running on port 4173 and Playwright reused it; after stopping it the student reports all E2E pass. Next: open the PR into `routing` with the live link.
