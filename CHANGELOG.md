@@ -205,3 +205,11 @@
   - **`errorElement` on the `:id` route:** so the list does not disappear when the details fail.
 - **Concepts explained:** None this step.
 - **TODO:** Decide whether "Character not found" is a returned result or a thrown 404 that the `:id` `errorElement` shows. Then write `getCharacter` with tests.
+
+## 2026-12-19 — getCharacter
+
+- **Did:** Student added `getCharacter({ id, signal })` to the API module. It throws `CharactersApiError` for any non-OK status, including 404, reads the JSON as `unknown` and checks it with an `isCharacter` type guard before returning it. Six tests cover success, 404, 500, network errors, cancellation and an invalid response. The student also raised `max-lines` for test files to 450 (still a warning) in `.oxlintrc.json`.
+- **Options considered:** None new; the API shape follows the error-handling design of `getCharacters`.
+- **Decision & justification:** Implementation step. The JSON check carries out the student's earlier idea of reading responses as `unknown`. Unlike `getCharacters`, a 404 here is thrown rather than returned; whether the details loader returns "not found" or throws a 404 to the `:id` `errorElement` is still open: Unresolved (not student's call) — asked, not answered yet.
+- **Concepts explained:** None this step.
+- **TODO:** Answer how "Character not found" reaches the screen; then write `characterDetailsLoader` with `id` format checks.
