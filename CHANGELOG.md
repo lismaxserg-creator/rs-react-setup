@@ -210,6 +210,22 @@
 
 - **Did:** Student added `getCharacter({ id, signal })` to the API module. It throws `CharactersApiError` for any non-OK status, including 404, reads the JSON as `unknown` and checks it with an `isCharacter` type guard before returning it. Six tests cover success, 404, 500, network errors, cancellation and an invalid response. The student also raised `max-lines` for test files to 450 (still a warning) in `.oxlintrc.json`.
 - **Options considered:** None new; the API shape follows the error-handling design of `getCharacters`.
-- **Decision & justification:** Implementation step. The JSON check carries out the student's earlier idea of reading responses as `unknown`. Unlike `getCharacters`, a 404 here is thrown rather than returned; whether the details loader returns "not found" or throws a 404 to the `:id` `errorElement` is still open: Unresolved (not student's call) — asked, not answered yet.
+- **Decision & justification:** Implementation step. The JSON check carries out the student's earlier idea of reading responses as `unknown`. Unlike `getCharacters`, a 404 here is thrown rather than returned; the details loader decision follows in the next entry.
 - **Concepts explained:** None this step.
-- **TODO:** Answer how "Character not found" reaches the screen; then write `characterDetailsLoader` with `id` format checks.
+- **TODO:** None; see the next entry.
+
+## 2026-12-19 — How "Character not found" reaches the screen
+
+- **Did:** Student decided how the details loader reports a missing character. No loader code yet.
+- **Options considered:** Return `{ kind: 'not-found' }` and let `CharacterDetails` draw the message, or throw a 404 for the `:id` route's `errorElement`. Criteria: where the "not found" and "server error" code lives, whether "not found" needs Retry, and consistency with the list. Reading: `data()` and `isRouteErrorResponse` in the React Router docs.
+- **Decision & justification:** Throw `data(..., { status: 404 })` and show it in the `errorElement` of the `:id` route: "a missing character does not need Retry, technical errors do, and a separate boundary keeps the list and separates the details error from the parent UI" (translated).
+- **Concepts explained:** None this step.
+- **TODO:** Write `characterDetailsLoader` with the `id` format check and tests; then the `:id` `errorElement`, the loading placeholder in `CharactersLayout`, and real data in `CharacterDetails`.
+
+## 2026-12-19 — Character details loader
+
+- **Did:** Student wrote `characterDetailsLoader`: it checks `params.id`, throws `data('Character not found', { status: 404 })` for a bad format without calling the API, turns a `CharactersApiError` 404 into the same thrown 404, and lets other errors through. The `page` and `id` checks now share `parsePositiveSafeInteger` in `src/utils/`. The loader is tested as a plain function with `params` and a `Request`: valid id, four invalid ids, API 404 and API 500. Not attached to the route yet.
+- **Options considered:** Test the loader through a memory router or call it directly as a function; reuse the `page` check for `id` or write a new one.
+- **Decision & justification:** Implementation of the logged 404 decision. The student called the loader directly (no redirect to follow) and reused one parser for `page` and `id`; no reason stated in words.
+- **Concepts explained:** None this step.
+- **TODO:** The invalid-id tests check `data()`'s internal shape (`type: 'DataWithResponseInit'`); consider checking only the status. Attach the loader to `:id`, add its `errorElement` and the loading placeholder, then real data in `CharacterDetails`.
