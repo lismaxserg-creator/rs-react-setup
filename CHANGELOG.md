@@ -290,3 +290,19 @@
 - **Decision & justification:** Navigation spec, "the redirect test logically belongs to navigation, like the 404 check" (translated). The mock is set up before `page.goto('/')`.
 - **Concepts explained:** None this step.
 - **TODO:** The Close link and the search box are found by role without a name. Check that a journey fails when the feature breaks. Next: deployment with SPA fallback.
+
+## 2026-12-19 — Deployment host
+
+- **Did:** Student chose where to deploy and shared the course announcement. Read the course `pages.yml` together: it builds with `pnpm build --base="<pages base>/routing/"` after a successful CI run on a `routing_*` push, and copies `routing/index.html` to the site's `404.html`. No code yet.
+- **Options considered:** GitHub Pages through the course `pages.yml`, or Netlify / Vercel. Criteria: what has to be set up by hand, how the SPA fallback works, what the course expects. Then: how `base` and the router's `basename` stay in step, and how direct visits to nested URLs reach `index.html`.
+- **Decision & justification:** GitHub Pages through the course workflow, which "already exists and deploys `routing_*` branches by itself" (the student quoted the option and the course announcement rather than giving a reason of their own).
+- **Concepts explained:** The workflow sets Vite's `base` from outside, and the course already provides the `404.html` fallback for the routing module.
+- **TODO:** The router still assumes it lives at `/`: decide how `createBrowserRouter` gets the same base as Vite. Check locally with a build under a sub-path before pushing.
+
+## 2026-12-19 — Router basename
+
+- **Did:** Student decided how the router learns the deploy sub-path. No code yet.
+- **Options considered:** How one base value reaches both Vite and `createBrowserRouter`. Reading: Vite "Env Variables" (`import.meta.env.BASE_URL`) and the `basename` option of `createBrowserRouter`.
+- **Decision & justification:** Pass `import.meta.env.BASE_URL` as `basename`, "so React Router uses the same `base` Vite got at build time, including one passed on the command line; the router strips the prefix when matching, so `<Navigate to="/characters">` leads to `/rs-react-setup/routing/characters`" (translated).
+- **Concepts explained:** None this step.
+- **TODO:** Make the change in `createAppRouter`, then check a local build and preview under `/rs-react-setup/routing/`: root redirect, opening a character, reload on a nested URL.
