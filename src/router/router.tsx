@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate } from 'react-router';
+import { createBrowserRouter, Navigate, type ShouldRevalidateFunctionArgs } from 'react-router';
 
 import { AppLayout } from '../layouts/AppLayout';
 import { CharactersLayout } from '../layouts/CharactersLayout';
@@ -12,8 +12,6 @@ import { CharacterDetailsError } from '../components/CharacterDetailsError';
 function CharactersHydrateFallback() {
   return <output>Loading characters...</output>;
 }
-
-import type { ShouldRevalidateFunctionArgs } from 'react-router';
 
 function shouldRevalidateCharacters({
   currentUrl,

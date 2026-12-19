@@ -13,8 +13,10 @@ import { CharactersLayout } from '../layouts/CharactersLayout';
 
 import { characterDetailsLoader } from './characterDetailsLoader';
 
+import { routes } from './router';
+
 import type { RouteObject } from 'react-router';
-import type { Character, CharactersApiResult } from '../api/types';
+import type { Character, CharactersApiResult, CharactersResponse } from '../api/types';
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -37,6 +39,16 @@ const mockCharactersResult: CharactersApiResult = {
     },
     results: [mockCharacter],
   },
+};
+
+const mockCharactersResponse: CharactersResponse = {
+  info: {
+    count: 1,
+    pages: 1,
+    next: null,
+    prev: null,
+  },
+  results: [mockCharacter],
 };
 
 function createResponse(body: unknown, status = 200): Response {
@@ -214,5 +226,74 @@ describe('Character details route', () => {
     ).toBeInTheDocument();
 
     expect(screen.queryByText('Loading character...')).not.toBeInTheDocument();
+  });
+
+  it('does not reload characters list when retrying character details', async () => {
+    let detailsRequestCount = 0;
+
+    fetchMock.mockImplementation((input) => {
+      const pathname = new URL(String(input)).pathname;
+
+      if (pathname === '/api/character/5') {
+        detailsRequestCount += 1;
+
+        return Promise.resolve(
+          detailsRequestCount === 1
+            ? createResponse({ error: 'Internal Server Error' }, 500)
+            : createResponse(mockCharacter),
+        );
+      }
+
+      return Promise.resolve(createResponse(mockCharactersResponse));
+    });
+
+    const router = createMemoryRouter(routes, {
+      initialEntries: ['/characters/5?page=1'],
+    });
+
+    render(<RouterProvider router={router} />);
+
+    // First request fails and displays the error boundary.
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Unable to load character',
+      }),
+    ).toBeInTheDocument();
+
+    // Parent list is still available.
+    expect(
+      screen.getByRole('link', {
+        name: 'Rick Sanchez',
+      }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Retry',
+      }),
+    );
+
+    // Retry successfully loads character details.
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Rick Sanchez',
+      }),
+    ).toBeInTheDocument();
+
+    const requestedPaths = fetchMock.mock.calls.map(([input]) => new URL(String(input)).pathname);
+
+    const listRequests = requestedPaths.filter((path) => path === '/api/character');
+
+    const detailsRequests = requestedPaths.filter((path) => path === '/api/character/5');
+
+    expect(listRequests).toHaveLength(1);
+    expect(detailsRequests).toHaveLength(2);
+
+    // The parent list is still visible after Retry.
+    expect(
+      screen.getByRole('link', {
+        name: 'Rick Sanchez',
+      }),
+    ).toBeInTheDocument();
   });
 });
