@@ -182,4 +182,26 @@
   - **`page=1` and other parameters as hidden inputs:** a GET form sends only its own fields.
   - **Empty or blank search is left out of the URL:** `/characters?page=1&sort=name` instead of `search=`, so the URL is cleaner and one state has one form.
 - **Concepts explained:** CSS Grid auto-placement: the student traced why the `<aside>` landed in the pagination row.
-- **TODO:** Leading and trailing spaces stay in the URL (`search=++morty+`); decide whether to trim before submit. The E2E spec locates the list by CSS class; settle the E2E structure and locator style before writing more specs.
+- **TODO:** None; follow-ups in the next entry.
+
+## 2026-12-19 — Search trimming, E2E locator and details plan
+
+- **Did:** Student moved the search value into a hidden input with the trimmed text, so ` morty` submits `search=morty`. The main area is now a `section` labelled "Character search and results", and the E2E spec finds it by role instead of CSS class. Not committed yet.
+- **Options considered:** Next step: the details loader, the error UI, or E2E specs. E2E structure: a shared API mock or a copy in each spec, page objects or inline locators, the four required journeys or more.
+- **Decision & justification** (translated from the student's answer):
+  - **Details loader next:** `getCharacter(id, signal)` in the API module, `characterDetailsLoader.ts` reading `id` from `params`, real name, status, species and image in `CharacterDetails`, and a loading indicator inside the panel.
+  - **E2E structure:** Deferred by student — no page objects or fixtures yet; decide the shared mock and structure when writing the E2E journeys.
+  - **E2E scope:** the four required journeys plus opening a character URL directly and Back after a search, because they check nested routing and the URL as the source of state.
+- **Concepts explained:** None this step.
+- **TODO:** None; settled in the next entry.
+
+## 2026-12-19 — Details loading and invalid id
+
+- **Did:** Student added a test for the trimmed search value. No details code yet.
+- **Options considered:** Details loading indicator: `useNavigation` in `CharactersLayout` with a placeholder panel in place of the `Outlet`; a loader that returns a promise shown with `<Suspense>` / `<Await>`; or no details loader and a `useEffect` fetch. Criteria: does the URL match the screen during loading, what happens on fast 5 → 6 → 7 clicks, and fit with the Data Mode decision (reading: React Router streaming guide). Invalid `id`: `/characters/abc` vs `/characters/999999`, and which route's `errorElement` catches a details error.
+- **Decision & justification** (translated from the student's answer):
+  - **`useNavigation` in `CharactersLayout` with a placeholder panel:** it keeps Data Mode, shows the state before `CharacterDetails` is mounted, and lets React Router cancel stale requests on fast clicks. The current URL stays until the navigation finishes, and `navigation.location` holds the target.
+  - **Invalid `id`:** `/characters/abc` is rejected locally as a wrong format; `/characters/999999` has a valid format but the API returns 404. Both show "Character not found" in the panel.
+  - **`errorElement` on the `:id` route:** so the list does not disappear when the details fail.
+- **Concepts explained:** None this step.
+- **TODO:** Decide whether "Character not found" is a returned result or a thrown 404 that the `:id` `errorElement` shows. Then write `getCharacter` with tests.
