@@ -260,4 +260,25 @@
 - **Options considered:** How the user leaves the error screen when Retry does not help; whether `shouldRevalidate` blocks Retry.
 - **Decision & justification:** The test passed, so the earlier prediction did not hold: Retry reloads the list even though `shouldRevalidateCharacters` would return false for the same URL. "Go to About" chosen as the way out; no reason stated yet.
 - **Concepts explained:** A route whose loader threw has no data, so the router reloads it on revalidation instead of keeping it.
-- **TODO:** Student to explain in their own words why the prediction was wrong. The network-error branch of `CharactersError` (no status) has no test.
+- **TODO:** See the next entry.
+
+## 2026-12-19 — List error exit and E2E structure
+
+- **Did:** Student explained the Retry result and chose the E2E structure. No code yet.
+- **Options considered:** Error exit: Retry only, a link to About, or a reset to `/characters?page=1`. E2E mocks: a copy in each spec, a shared helper, or a custom fixture. Locators: inline in specs or a page object. Criteria: duplication, what breaks when markup changes, readability for a reviewer. Reading: Playwright fixtures and locators docs.
+- **Decision & justification:**
+  - Why Retry worked: "a failed loader leaves no entry for its route in `state.loaderData`, and the router checks this before `shouldRevalidate`, so the loader runs as a first load and our function never gets to return false" (translated).
+  - Exit: Retry only, "About is unrelated to the problem, and `/characters?page=1` reruns the same loader and shows the error again while the API is down" (translated).
+  - Network error test: reject `fetch` with `TypeError('Failed to fetch')`, which has no status, and check the connection message.
+  - E2E mocks: a shared helper such as `mockRickAndMortyApi(page)` with per-test overrides, "two specs and a simple `page.route` do not need a fixture yet" (translated).
+  - Locators: role, label and text locators inline, no page object, "they follow what the user sees and do not depend on CSS classes; a page object only pays off with many repeated steps" (translated).
+- **Concepts explained:** None this step.
+- **TODO:** Remove the About link from `CharactersError` and add the network-error test. Then the E2E journeys required by the task: pagination, opening and closing details, search, 404. Then deployment with SPA fallback.
+
+## 2026-12-19 — E2E mock helper and pagination journey
+
+- **Did:** Student removed the About link from `CharactersError` and added a unit test for a network error (`fetch` rejects with `TypeError`). Added `e2e/helpers/mockRickAndMortyApi.ts`: six fake characters, two per page, filtering by `name`, 404 for an empty search, an out-of-range page or an unknown id, `next`/`prev` built like the real API, and optional `getCharacters` / `getCharacter` overrides per test. First journey `e2e/characters-pagination.spec.ts`: page 1 → Next → page 2, checking names, "Page X of Y" and the URL. Removed the unused `.characters-error__link` styles. `e2e/example.spec.ts` (root redirect) was first deleted, then restored unchanged.
+- **Options considered:** How the helper lets a test override responses and how it answers per `page`.
+- **Decision & justification:** Implementation of the logged E2E structure: overrides are functions that get the parsed query or id and may return nothing to fall back to the default data; the default data computes pages from the filtered list. The redirect spec was restored after the question whether the unit test is enough; no reason stated.
+- **Concepts explained:** None this step.
+- **TODO:** `example.spec.ts` still calls the real API, against the decision to mock it in E2E. E2E files are not type-checked by `tsc` (`tsconfig.json` includes only `src`). Remaining journeys: details open/close, search, 404, direct link, Back after search.
