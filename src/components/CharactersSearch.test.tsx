@@ -101,4 +101,22 @@ describe('CharactersSearch', () => {
       }),
     ).toHaveValue('rick');
   });
+
+  it('trims whitespace around search before submitting', async () => {
+    const router = renderSearch('/characters?page=2');
+
+    const input = screen.getByRole('searchbox', {
+      name: 'Search characters',
+    });
+
+    fireEvent.change(input, {
+      target: { value: '  morty  ' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+
+    await waitFor(() => {
+      expect(router.state.location.search).toBe('?page=1&search=morty');
+    });
+  });
 });

@@ -34,7 +34,9 @@ test('renders character details beside the characters list', async ({ page }) =>
 
   await page.goto('/characters/1?page=1');
 
-  const main = page.locator('.characters-layout__main');
+  const main = page.getByRole('region', {
+    name: 'Character search and results',
+  });
   const details = page.getByRole('complementary', {
     name: 'Character details',
   });

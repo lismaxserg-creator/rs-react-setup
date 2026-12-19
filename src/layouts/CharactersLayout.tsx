@@ -84,10 +84,10 @@ export function CharactersLayout() {
     <section className="characters-layout" aria-busy={isLoadingCharacters}>
       <CharactersHeader isLoading={isLoadingCharacters} />
 
-      <div className="characters-layout__main">
+      <section className="characters-layout__main" aria-label="Character search and results">
         <CharactersSearch />
         <CharactersContent />
-      </div>
+      </section>
 
       <Outlet />
     </section>

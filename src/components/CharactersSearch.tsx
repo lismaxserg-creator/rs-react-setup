@@ -32,10 +32,11 @@ function CharactersSearchForm() {
           type="search"
           value={search}
           onChange={(event) => setSearch(event.currentTarget.value)}
-          name={search.trim() ? 'search' : undefined}
           placeholder="Enter character name..."
           className="characters-search__input"
         />
+
+        {search.trim() && <input type="hidden" name="search" value={search.trim()} />}
 
         <button type="submit" className="characters-search__button">
           Search
