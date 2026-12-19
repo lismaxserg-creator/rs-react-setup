@@ -1,0 +1,21 @@
+.header {
+  padding: 24px;
+  background-color: #18212f;
+  color: #ffffff;
+}
+
+.header__content {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.header__title {
+  margin: 0;
+  font-size: 28px;
+}
+
+.header__subtitle {
+  margin: 8px 0 0;
+  color: #cbd5e1;
+  font-size: 14px;
+}
