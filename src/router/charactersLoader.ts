@@ -1,17 +1,15 @@
 import { redirect } from 'react-router';
 import type { LoaderFunctionArgs } from 'react-router';
 
+import { parsePositiveSafeInteger } from '../utils/parsePositiveSafeInteger';
 import { getCharacters } from '../api/charactersApi';
 
 export function charactersLoader({ request }: LoaderFunctionArgs) {
   const url = new URL(request.url);
-  const pageParam = url.searchParams.get('page');
 
-  const isValidPage = pageParam !== null && /^[1-9]\d*$/u.test(pageParam);
+  const page = parsePositiveSafeInteger(url.searchParams.get('page'));
 
-  const page = isValidPage ? Number(pageParam) : NaN;
-
-  if (!Number.isSafeInteger(page)) {
+  if (page === null) {
     url.searchParams.set('page', '1');
 
     throw redirect(`${url.pathname}${url.search}`);
