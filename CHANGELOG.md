@@ -1,1 +1,48 @@
 # Decision log — Mini-shop (Task 3)
+
+## 2026-12-21 — Plan, state library, router and data source
+
+- **Did:** Student sketched the Mini-shop plan: a Products page (image, title, price, "Add to cart", an item can be added again), a Cart page (list, increase/decrease quantity, remove, total price and count), and a shared header with navigation, the theme switch and a short cart summary. No code yet.
+- **Options considered:**
+  - State library: Redux Toolkit or Zustand. Criteria: structure vs boilerplate, selective subscriptions, immutability, persistence middleware, testing and resetting the store; the choice pairs with the Task 4 query library (RTK Query / TanStack Query). Reading: `docs/state-management.md` (both paths, "Questions to weigh").
+  - Router: React Router, TanStack Router or none. Criteria: what "persists across navigation" needs, setup cost vs what is known from Task 2. Reading: `docs/router.md`.
+  - Products: FakeStore API or a local `products.json`. Criteria: loading and error states, test setup.
+- **Decision & justification:**
+  - Redux Toolkit: "it lets me study the architecture of global state, not just a library API; it suits learning reducers, selectors, middleware and immutable updates; in the next task I can move to RTK Query without changing the ecosystem" (translated).
+  - React Router: "there really are several pages with different URLs, the cart must survive moving between them, the header and cart summary stay shared, and Playwright can check real URL transitions" (translated).
+  - FakeStore API: "the goal is state management, and async data adds useful cases: loading, error and retry; requests stay separate from the UI" (translated).
+  - First take on Context vs store: cart in the store "because different pages use it, it changes often, and different components subscribe to different parts of it"; theme in `ThemeContext` (`theme`, `toggleTheme`) "because it is a cross-cutting UI setting that changes rarely but affects almost the whole app" (translated). Final written rationale (Feature 6) still to come.
+- **Concepts explained:** None this step.
+- **TODO:** See the next entry.
+
+## 2026-12-21 — Store shape
+
+- **Did:** Student settled where products live, the cart item shape and what is derived. No code yet.
+- **Options considered:** Products in a store slice with `createAsyncThunk`, in a route loader, or in a page `useEffect`. Cart item as `{ id, quantity }` or a copy of the product. Totals stored as fields or computed by selectors. Criteria: server data vs client state, who else needs the products, what Task 4 changes, a direct visit to `/cart` after reload, keeping values consistent. Reading: `docs/state-management.md`, `docs/context-api.md`.
+- **Decision & justification:**
+  - Products: `productsSlice` with `createAsyncThunk`, loaded in the shared `AppLayout`: "by meaning this is server state, but Task 3 wants products and cart in the store; loading in `AppLayout` lets `/cart` get the data after a reload too; in Task 4 the loading and caching move to RTK Query and this duplicate is removed" (translated).
+  - Cart item: `{ productId, quantity }`; "title, price and image come from the shared catalog through a selector; on a direct visit to `/cart` show loading until the catalog arrives" (translated).
+  - Derived values: only `cart.items` is stored; `totalItems` and `totalPrice` are computed by selectors, "otherwise after removing or changing a quantity the data can get out of sync" (translated).
+  - Why not the cart in Context: "when a Context value changes every consumer re-renders, while `useSelector` compares the selected value with `===` and updates a component only when the selector result changes" (translated).
+- **Concepts explained:** None this step.
+- **TODO:** See the next entry. Cart persistence approach still open. Then the first slice: install the libraries, store with an empty `cartSlice`, layout with header, two placeholder pages.
+
+## 2026-12-21 — React Router mode
+
+- **Did:** Student chose how to set up the router. No code yet.
+- **Options considered:** Data Mode (`createBrowserRouter` + `RouterProvider`) or Declarative Mode (`<BrowserRouter>` + `<Routes>`). Criteria: whether loaders are needed when Redux loads the data, how each combines with `<Provider store>`, test setup. Reading: `docs/router.md`.
+- **Decision & justification:** Declarative Mode: "loaders are not needed since Redux loads the products through a thunk; `<Provider store>` sits above either router, but Declarative is simpler here, and tests only need the Redux `Provider` and a `MemoryRouter`, while Data Mode would need `createMemoryRouter` and `RouterProvider`" (translated).
+- **Concepts explained:** The course `pages.yml` copies `index.html` to `404.html` only for the routing module, so on GitHub Pages a direct visit to a nested URL of this app gets GitHub's 404 page.
+- **TODO:** Decide the SPA fallback for deployment. `basename` must follow Vite's base, as in Task 2. Cart persistence approach still open.
+
+## 2026-12-21 — End of session
+
+- **Did:** Planning only: state library, router and mode, data source, store shape and the first take on Context vs store are decided. No code yet.
+- **Options considered:** None new.
+- **Decision & justification:** Still open, none of them asked yet:
+  - Cart persistence approach (middleware / store subscription or a custom hook): Unresolved (not student's call) — not reached this session.
+  - Testing strategy (store, components, theme context, API mocking): Unresolved (not student's call) — not reached this session.
+  - E2E scope and structure: Unresolved (not student's call) — not reached this session.
+  - SPA fallback for deployment: Unresolved (not student's call) — raised, to decide at deployment.
+- **Concepts explained:** None this step.
+- **TODO:** Next session: answer whether `Provider` goes outside or inside `BrowserRouter`, install `@reduxjs/toolkit`, `react-redux` and `react-router`, write the store with an empty `cartSlice` and typed hooks, `AppLayout` with header and `Outlet`, two placeholder pages, and decide what to do with the starter `App` and its test.
