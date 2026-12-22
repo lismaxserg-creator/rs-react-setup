@@ -1,7 +1,16 @@
+import { useEffect } from 'react';
 import { Link, NavLink, Outlet } from 'react-router';
+import { useAppDispatch } from '../app/hooks';
+import { fetchProducts } from '../features/products/productsSlice';
 import '../App.css';
 
 export function AppLayout() {
+  const dispatch = useAppDispatch();
+
+  useEffect(() => {
+    void dispatch(fetchProducts());
+  }, [dispatch]);
+
   return (
     <div className="app-shell">
       <header className="app-header">

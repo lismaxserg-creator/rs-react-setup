@@ -1,37 +1,101 @@
+import { StrictMode } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { setupStore } from './app/store';
+import type { Product } from './features/products/products.types';
 
-afterEach(cleanup);
+const products: Product[] = [
+  {
+    id: 1,
+    title: 'Test product',
+    price: 19.99,
+    image: 'https://example.com/product.png',
+  },
+];
+
+function jsonResponse(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+function mockSuccessfulProductsRequest() {
+  return vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse(products));
+}
 
 function renderApp(initialPath = '/products') {
   return render(
-    <MemoryRouter initialEntries={[initialPath]}>
+    <StrictMode>
       <Provider store={setupStore()}>
-        <App />
+        <MemoryRouter initialEntries={[initialPath]}>
+          <App />
+        </MemoryRouter>
       </Provider>
-    </MemoryRouter>,
+    </StrictMode>,
   );
 }
 
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
 describe('app navigation', () => {
-  it('navigates from Products to Cart', () => {
+  it('navigates from Products to Cart', async () => {
+    mockSuccessfulProductsRequest();
     renderApp();
 
-    expect(screen.getByRole('heading', { name: 'Products' })).toBeTruthy();
-
+    expect(await screen.findByRole('heading', { name: 'Products' })).toBeTruthy();
     fireEvent.click(screen.getByRole('link', { name: 'Cart' }));
 
     expect(screen.getByRole('heading', { name: 'Cart' })).toBeTruthy();
   });
 
   it('keeps the layout and shows a not-found page for an unknown route', () => {
+    mockSuccessfulProductsRequest();
     renderApp('/nonsense');
 
     expect(screen.getByRole('link', { name: 'Mini-shop home' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Page not found' })).toBeTruthy();
+  });
+});
+
+describe('Products page', () => {
+  it('shows the product list after a successful request', async () => {
+    const fetchMock = mockSuccessfulProductsRequest();
+    renderApp();
+
+    expect(await screen.findByRole('heading', { name: 'Test product' })).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Test product' })).toBeTruthy();
+    expect(screen.getByText('$19.99')).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows an error when the server request fails', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse({ message: 'Unavailable' }, 503));
+    renderApp();
+
+    const alert = await screen.findByRole('alert');
+
+    expect(alert.textContent).toContain('Failed to load products: HTTP 503');
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+  });
+
+  it('retries the request after an error', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(jsonResponse({ message: 'Unavailable' }, 503))
+      .mockResolvedValueOnce(jsonResponse(products));
+    renderApp();
+
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(await screen.findByRole('heading', { name: 'Test product' })).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
