@@ -5,24 +5,36 @@ const selectCartItems = (state: RootState) => state.cart.items;
 const selectProducts = (state: RootState) => state.products.items;
 
 /**
- * Creates a memoized selector for one product card.
- * Unchanged cart entries keep their references through Immer, so cards for
- * other products can retain the same selected value after a cart update.
+ * Returns the quantity of a specific product in the cart.
  */
-export const makeSelectCartItemByProductId = (productId: number) =>
-  createSelector([selectCartItems], (items) => items.find((item) => item.productId === productId));
+export const selectCartQuantityByProductId = (state: RootState, productId: number): number =>
+  state.cart.items.find((item) => item.productId === productId)?.quantity ?? 0;
 
-/** Total number of individual units in the cart, not unique product types. */
+/**
+ * Total number of individual units in the cart.
+ */
 export const selectCartTotalQuantity = createSelector([selectCartItems], (items) =>
   items.reduce((total, item) => total + item.quantity, 0),
 );
 
-/** Calculates the cart price from the current product catalogue and quantities. */
+/**
+ * Returns null if any cart item is missing from the catalogue.
+ */
 export const selectCartTotalPrice = createSelector(
   [selectCartItems, selectProducts],
-  (cartItems, products) =>
-    cartItems.reduce((total, item) => {
+  (cartItems, products): number | null => {
+    let total = 0;
+
+    for (const item of cartItems) {
       const product = products.find(({ id }) => id === item.productId);
-      return total + (product?.price ?? 0) * item.quantity;
-    }, 0),
+
+      if (!product) {
+        return null;
+      }
+
+      total += product.price * item.quantity;
+    }
+
+    return total;
+  },
 );
