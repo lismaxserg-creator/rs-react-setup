@@ -61,4 +61,23 @@
 - **Options considered:** One shared store reset between tests, or a function that creates a new store per test. Criteria: setting initial state for a test, `RootState` / `AppDispatch` types. Reading: Redux "Writing Tests".
 - **Decision & justification:** `setupStore()` factory, so that tests do not share one store; "tests should call `setupStore()` for each test instead of sharing the app store" (from the student's code comment).
 - **Concepts explained:** None this step.
-- **TODO:** `main.tsx` now has `BrowserRouter` outside `Provider`, the opposite of the earlier decision: the student to say which order they want and whether it matters. Next: `productsSlice` with `createAsyncThunk`.
+- **TODO:** See the next entry.
+
+## 2026-12-22 — Provider order
+
+- **Did:** Student settled the order of the two wrappers and swapped them back in `main.tsx`.
+- **Options considered:** `Provider` outside `BrowserRouter`, or the reverse.
+- **Decision & justification:** `Provider` outside. The order does not affect the app: "`Provider` does not read the router context and `BrowserRouter` does not read the Redux store; both only have to wrap the components that need them". Chosen for structure: "the store is global infrastructure, the router is navigation inside the app" (translated).
+- **Concepts explained:** None this step.
+- **TODO:** Before `productsSlice`: loading state shape, where the request code lives, protection from loading the catalog twice.
+
+## 2026-12-22 — Products slice and API module
+
+- **Did:** Student wrote `productsApi.ts` (`getProducts`, `parseProducts` with a type guard), `productsSlice` with the `fetchProducts` thunk, a `ProductsState` discriminated union, and 8 tests (success, no second fetch, server error, Retry, concurrent request, invalid shape). All 10 unit tests pass; statements 90.69%. The first version failed the type check; the student fixed it with `satisfies ProductsState as ProductsState`, cleared the lint warnings and turned `max-lines-per-function` off for test files in `.oxlintrc.json`. Build and both E2E tests pass.
+- **Options considered:** Loading state: separate flags or one `status`. Request code: inside the thunk or in its own module. Double loading: guard in the effect, in the thunk's `condition`, or none. Reading: `createAsyncThunk` docs.
+- **Decision & justification:** (translated)
+  - One `status` (`idle | loading | succeeded | failed`) plus `error`: "two independent flags allow a contradictory state, loading and error at once; `status` gives one current stage".
+  - Separate `productsApi.ts`: "with RTK Query the thunk and its lifecycle handlers go away, but the `Product` type, the URL and `parseProducts` can be reused".
+  - `condition` in the thunk: "a request is allowed only from `idle` or `failed`, so `loading` and `succeeded` block a second load and `failed` allows Retry".
+- **Concepts explained:** TypeScript narrows a `const` annotated with a union type to the variant assigned to it, so `createSlice` infers only the `idle` state.
+- **TODO:** The student to explain why a request skipped by `condition` does not set `failed`. Then load products in `AppLayout` and show loading, error with Retry and the list.
