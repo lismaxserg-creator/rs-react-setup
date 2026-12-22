@@ -106,3 +106,16 @@
   - `ProductCard` selects only its own cart item: "Immer keeps the references of unchanged items and `useSelector` compares with `===`, so the other cards do not re-render".
 - **Concepts explained:** None this step.
 - **TODO:** `selectCartTotalPrice` counts a product missing from the catalog as 0: the student to confirm this choice with a reason, and cover it with a test. The joined list selector for the Cart page is not written. How `ProductCard` keeps one selector instance between renders, and whether that selector needs `createSelector`.
+
+## 2026-12-22 — Add to cart in ProductCard
+
+- **Did:** Student moved `ProductCard` to its own file with an Add to cart button and the quantity in the cart, replaced the selector factory with `selectCartQuantityByProductId`, and made `selectCartTotalPrice` return `null` when a product is missing from the catalog. In the browser only the clicked card changes and the quantity survives going to Cart and back; the student saw one component re-render in React DevTools. After the review the student moved price formatting to `utils/formatPrice.ts`, gave each button a name with the product title, and added two component tests: the button, and a `Profiler` test that another card does not re-render. All 31 unit and 3 E2E tests pass; statements 98.11%.
+- **Options considered:** What the total shows for a product missing from the catalog; whether the single-item selector needs `createSelector`; the selector factory inside a component.
+- **Decision & justification:** (translated)
+  - Missing product: "a missing product is not free, so the total is `null` and the header shows that the sum is unavailable, not `$0.00`".
+  - No `createSelector` for one product: "`find()` returns an existing object, so the reference stays the same; `createSelector` is more useful for selectors that create new arrays or objects".
+  - No factory: "calling it on every render creates a new selector and loses the cache; it would need `useMemo`, and here it is not needed at all".
+  - Adding again raises the quantity: "the user adds one more unit, not a second separate line" (owed from the previous entry).
+  - Minimum quantity 1: "removing is a separate action, and decreasing must not remove the product unexpectedly" (owed from the previous entry).
+- **Concepts explained:** None this step.
+- **TODO:** Next: the Cart page list selector, `CartPage` and the header summary.
