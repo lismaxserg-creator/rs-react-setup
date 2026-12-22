@@ -46,3 +46,19 @@
   - SPA fallback for deployment: Unresolved (not student's call) — raised, to decide at deployment.
 - **Concepts explained:** None this step.
 - **TODO:** Next session: answer whether `Provider` goes outside or inside `BrowserRouter`, install `@reduxjs/toolkit`, `react-redux` and `react-router`, write the store with an empty `cartSlice` and typed hooks, `AppLayout` with header and `Outlet`, two placeholder pages, and decide what to do with the starter `App` and its test.
+
+## 2026-12-22 — Store, layout and placeholder pages
+
+- **Did:** Student installed Redux Toolkit, React Redux and React Router and wrote the store with an empty `cartSlice`, typed hooks (`useAppDispatch`, `useAppSelector`), `AppLayout` with a shared header and `Outlet`, placeholder Products and Cart pages, and a redirect from `/` to `/products`. `App` now holds the routes; the starter unit test was deleted. Checked in the browser: the redirect, moving between pages (the header stays mounted) and a direct visit to `/cart` work. Not committed yet.
+- **Options considered:** `Provider` outside or inside `BrowserRouter`, and whether the order matters.
+- **Decision & justification:** `Provider` outside, `BrowserRouter` inside: "Provider should wrap the app and BrowserRouter provide the routing" (translated). Whether the order matters was not answered.
+- **Concepts explained:** None this step.
+- **TODO:** See the next entry.
+
+## 2026-12-22 — Isolated store, 404 page and first tests
+
+- **Did:** Student added `setupStore(preloadedState?)` and typed `RootState` from the root reducer, a `NotFoundPage` on a `*` route inside `AppLayout`, `basename` from `import.meta.env.BASE_URL`, two unit tests (navigation, unknown route) and two E2E tests in `e2e/smoke.spec.ts` replacing the starter one. Unit and E2E tests pass; statements 86.66%.
+- **Options considered:** One shared store reset between tests, or a function that creates a new store per test. Criteria: setting initial state for a test, `RootState` / `AppDispatch` types. Reading: Redux "Writing Tests".
+- **Decision & justification:** `setupStore()` factory, so that tests do not share one store; "tests should call `setupStore()` for each test instead of sharing the app store" (from the student's code comment).
+- **Concepts explained:** None this step.
+- **TODO:** `main.tsx` now has `BrowserRouter` outside `Provider`, the opposite of the earlier decision: the student to say which order they want and whether it matters. Next: `productsSlice` with `createAsyncThunk`.
