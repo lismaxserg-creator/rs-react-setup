@@ -6,6 +6,14 @@
     "suspicious": "warn",
     "pedantic": "warn"
   },
+  "overrides": [
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx"],
+      "rules": {
+        "max-lines-per-function": "off"
+      }
+    }
+  ],
   "env": {
     "browser": true,
     "es2024": true

@@ -26,10 +26,10 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <BrowserRouter basename={import.meta.env.BASE_URL}>
-      <Provider store={store}>
+    <Provider store={store}>
+      <BrowserRouter basename={import.meta.env.BASE_URL}>
         <App />
-      </Provider>
-    </BrowserRouter>
+      </BrowserRouter>
+    </Provider>
   </StrictMode>,
 );
