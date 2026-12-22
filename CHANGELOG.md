@@ -80,4 +80,17 @@
   - Separate `productsApi.ts`: "with RTK Query the thunk and its lifecycle handlers go away, but the `Product` type, the URL and `parseProducts` can be reused".
   - `condition` in the thunk: "a request is allowed only from `idle` or `failed`, so `loading` and `succeeded` block a second load and `failed` allows Retry".
 - **Concepts explained:** TypeScript narrows a `const` annotated with a union type to the variant assigned to it, so `createSlice` infers only the `idle` state.
-- **TODO:** The student to explain why a request skipped by `condition` does not set `failed`. Then load products in `AppLayout` and show loading, error with Retry and the list.
+- **Student's explanation:** why a skipped request does not set `failed`: "`condition` rejects the second call before the thunk runs, and `dispatchConditionRejection` is `false` by default, so `rejected` is returned to the caller but never dispatched to the store and no reducer runs" (translated).
+- **TODO:** Load products in `AppLayout` and show loading, error with Retry and the list.
+
+## 2026-12-22 — Product list page
+
+- **Did:** Student loaded the catalog in `AppLayout`, built `ProductsPage` (loading, error with Retry, empty list, product cards with prices from `Intl.NumberFormat`), added `productsSelectors.ts`, three UI tests in `StrictMode` and an E2E test for Retry with `page.route`. All 13 unit and 3 E2E tests pass; statements 96.77%. Checked in the browser against the real API: 20 products, one request in `StrictMode`, no new request after going to Cart and back. Not committed yet.
+- **Options considered:** What to show in `idle`; selecting the whole `state.products` or separate fields; selectors in the component or next to the slice; empty or filled `alt`.
+- **Decision & justification:** (translated)
+  - `idle` shows "Loading products...": "so the user does not see an empty screen between the first render and `useEffect`".
+  - Whole `state.products`: "the component re-renders when the products state changes, not when the cart does, and TypeScript keeps the link between `status` and `error`".
+  - `productsSelectors.ts`: "a change of the store shape does not require fixing `state.products` in many components".
+  - `alt={product.title}`: "the photo is an important part of the catalog and shows what the title does not; an empty `alt` would make it decorative".
+- **Concepts explained:** None this step.
+- **TODO:** The loading message has no UI test; the error text shown to the user is technical; the E2E mock still requests an image from `example.com`. Next: cart actions, Add to cart and cart selectors.
