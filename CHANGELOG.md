@@ -119,3 +119,23 @@
   - Minimum quantity 1: "removing is a separate action, and decreasing must not remove the product unexpectedly" (owed from the previous entry).
 - **Concepts explained:** None this step.
 - **TODO:** Next: the Cart page list selector, `CartPage` and the header summary.
+
+## 2026-12-22 — Cart page
+
+- **Did:** Student built `CartPage` (rows, quantity buttons, Remove, totals, empty cart, catalog loading and error with Retry), `CartItemRow` in `React.memo`, `selectCartProductIds`, and a `CartSummary` component for the header, with tests for each. All 45 unit and 3 E2E tests pass; statements 98.71%. Checked in the browser: quantities, totals, removing and the narrow layout work.
+- **Options considered:** The page passes ready data to rows or only `productId`; what to show when the catalog failed; a product missing from a loaded catalog; quantity buttons or an input.
+- **Decision & justification:** (translated)
+  - Rows get `productId` and select their own data: "when one quantity changes, only that row re-renders, the others are protected by `React.memo`". The student noted that `CartPage` itself still re-renders, since the list of ids is a new array.
+  - Catalog failed: "show the error with Retry but do not hide the cart; the user can still change quantities and remove items".
+  - Missing product: "show it as unavailable, do not include its price in the total, and offer Remove so the user can clear it".
+  - Buttons instead of an input: "the user cannot leave an empty or fractional value".
+- **Concepts explained:** None this step.
+- **TODO:** See the next entry.
+
+## 2026-12-22 — Cart summary in the header
+
+- **Did:** Student put `CartSummary` in `AppLayout` in place of the Cart link, made the total's message depend on the catalog status, added the cart loading test and an `AppLayout` test, and rewrote the row test with a re-rendering parent. Checked: that test fails when `memo` is removed. All 47 unit and 3 E2E tests pass; statements 98.81%.
+- **Options considered:** With a missing product, show the sum of the other items with a note, or make the whole total unavailable.
+- **Decision & justification:** The whole total is unavailable: "a partial sum can mislead the user about the real cost of the cart" (translated). This replaces the earlier choice to leave out only the missing product.
+- **Concepts explained:** None this step.
+- **TODO:** `CartItemRow` has an `onRender` prop and a `Profiler` used only by the test. The header link to the cart no longer shows that it is the current page. Next: theme with Context, then cart persistence.
