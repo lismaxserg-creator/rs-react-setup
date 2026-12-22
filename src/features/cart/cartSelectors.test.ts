@@ -1,111 +1,138 @@
 import { describe, expect, it } from 'vitest';
 import { setupStore } from '../../app/store';
+import type { Product } from '../products/products.types';
+import { addToCart, updateQuantity } from './cartSlice';
 import {
+  selectCartProductIds,
   selectCartQuantityByProductId,
   selectCartTotalPrice,
   selectCartTotalQuantity,
 } from './cartSelectors';
-import type { Product } from '../products/products.types';
 
 const products: Product[] = [
   {
     id: 1,
-    title: 'Product A',
-    price: 10,
-    image: 'https://example.com/product-a.png',
+    title: 'First product',
+    price: 19.99,
+    image: 'https://example.com/first.png',
   },
   {
     id: 2,
-    title: 'Product B',
-    price: 25,
-    image: 'https://example.com/product-b.png',
-  },
-  {
-    id: 3,
-    title: 'Product C',
-    price: 15,
-    image: 'https://example.com/product-c.png',
+    title: 'Second product',
+    price: 10,
+    image: 'https://example.com/second.png',
   },
 ];
 
-function createTestStore(cartItems: { productId: number; quantity: number }[] = []) {
+function createStore() {
   return setupStore({
-    cart: {
-      items: cartItems,
-    },
     products: {
-      items: products,
       status: 'succeeded',
+      items: products,
       error: null,
     },
   });
 }
 
+describe('selectCartProductIds', () => {
+  it('returns the IDs of products in the cart', () => {
+    const store = createStore();
+    store.dispatch(addToCart(1));
+    store.dispatch(addToCart(2));
+
+    expect(selectCartProductIds(store.getState())).toEqual([1, 2]);
+  });
+
+  it('returns an empty array when the cart is empty', () => {
+    const store = createStore();
+
+    expect(selectCartProductIds(store.getState())).toEqual([]);
+  });
+});
+
 describe('selectCartQuantityByProductId', () => {
   it('returns the quantity of a product in the cart', () => {
-    const store = createTestStore([
-      { productId: 1, quantity: 2 },
-      { productId: 2, quantity: 3 },
-    ]);
+    const store = createStore();
+    store.dispatch(addToCart(1));
+    store.dispatch(addToCart(1));
 
     expect(selectCartQuantityByProductId(store.getState(), 1)).toBe(2);
   });
 
   it('returns zero when the product is not in the cart', () => {
-    const store = createTestStore([{ productId: 1, quantity: 2 }]);
+    const store = createStore();
 
-    expect(selectCartQuantityByProductId(store.getState(), 3)).toBe(0);
+    expect(selectCartQuantityByProductId(store.getState(), 1)).toBe(0);
   });
 });
 
 describe('selectCartTotalQuantity', () => {
   it('returns the total quantity of all cart items', () => {
-    const store = createTestStore([
-      { productId: 1, quantity: 2 },
-      { productId: 2, quantity: 3 },
-      { productId: 3, quantity: 1 },
-    ]);
+    const store = createStore();
+    store.dispatch(addToCart(1));
+    store.dispatch(addToCart(1));
+    store.dispatch(addToCart(2));
 
-    expect(selectCartTotalQuantity(store.getState())).toBe(6);
+    expect(selectCartTotalQuantity(store.getState())).toBe(3);
   });
 
   it('returns zero for an empty cart', () => {
-    const store = createTestStore();
+    const store = createStore();
 
     expect(selectCartTotalQuantity(store.getState())).toBe(0);
   });
 });
 
 describe('selectCartTotalPrice', () => {
-  it('calculates the total price of all cart items', () => {
-    const store = createTestStore([
-      { productId: 1, quantity: 2 },
-      { productId: 2, quantity: 3 },
-      { productId: 3, quantity: 1 },
-    ]);
+  it('calculates the total price from products and quantities', () => {
+    const store = createStore();
+    store.dispatch(addToCart(1));
+    store.dispatch(addToCart(1));
+    store.dispatch(addToCart(2));
 
-    // 10 * 2 + 25 * 3 + 15 * 1 = 110
-    expect(selectCartTotalPrice(store.getState())).toBe(110);
+    expect(selectCartTotalPrice(store.getState())).toBeCloseTo(49.98);
   });
 
   it('returns zero for an empty cart', () => {
-    const store = createTestStore();
+    const store = createStore();
 
     expect(selectCartTotalPrice(store.getState())).toBe(0);
   });
 
   it('returns null when a cart item is missing from the catalogue', () => {
-    const store = setupStore({
-      cart: {
-        items: [{ productId: 999, quantity: 3 }],
-      },
-      products: {
-        items: products,
-        status: 'succeeded',
-        error: null,
-      },
-    });
+    const store = createStore();
+    store.dispatch(addToCart(999));
+    store.dispatch(addToCart(999));
+    store.dispatch(addToCart(999));
 
     expect(selectCartTotalPrice(store.getState())).toBeNull();
+  });
+});
+
+describe('selector reference behavior', () => {
+  it('keeps the product ID list values when only a quantity changes', () => {
+    const store = createStore();
+    store.dispatch(addToCart(1));
+    store.dispatch(addToCart(2));
+    const previousIds = selectCartProductIds(store.getState());
+
+    store.dispatch(updateQuantity({ productId: 1, quantity: 3 }));
+    const nextIds = selectCartProductIds(store.getState());
+
+    expect(nextIds).toEqual(previousIds);
+    expect(nextIds).not.toBe(previousIds);
+  });
+
+  it('returns the new quantity for the updated product only', () => {
+    const store = createStore();
+    store.dispatch(addToCart(1));
+    store.dispatch(addToCart(2));
+
+    const unchangedQuantity = selectCartQuantityByProductId(store.getState(), 2);
+
+    store.dispatch(updateQuantity({ productId: 1, quantity: 4 }));
+
+    expect(selectCartQuantityByProductId(store.getState(), 2)).toBe(unchangedQuantity);
+    expect(selectCartQuantityByProductId(store.getState(), 1)).toBe(4);
   });
 });

@@ -50,7 +50,7 @@ describe('app navigation', () => {
     renderApp();
 
     expect(await screen.findByRole('heading', { name: 'Products' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('link', { name: 'Cart' }));
+    fireEvent.click(screen.getByRole('link', { name: /^Cart:/u }));
 
     expect(screen.getByRole('heading', { name: 'Cart' })).toBeTruthy();
   });

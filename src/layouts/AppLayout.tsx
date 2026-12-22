@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
-import { Link, NavLink, Outlet } from 'react-router';
 import { useAppDispatch } from '../app/hooks';
 import { fetchProducts } from '../features/products/productsSlice';
+import { Link, NavLink, Outlet } from 'react-router';
+import { CartSummary } from '../components/CartSummary';
 import '../App.css';
 
 export function AppLayout() {
@@ -25,12 +26,7 @@ export function AppLayout() {
           >
             Products
           </NavLink>
-          <NavLink
-            className={({ isActive }) => (isActive ? 'nav-link nav-link--active' : 'nav-link')}
-            to="/cart"
-          >
-            Cart
-          </NavLink>
+          <CartSummary />
         </nav>
       </header>
 
