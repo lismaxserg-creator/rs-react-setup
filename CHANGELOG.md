@@ -94,3 +94,15 @@
   - `alt={product.title}`: "the photo is an important part of the catalog and shows what the title does not; an empty `alt` would make it decorative".
 - **Concepts explained:** None this step.
 - **TODO:** The loading message has no UI test; the error text shown to the user is technical; the E2E mock still requests an image from `example.com`. Next: cart actions, Add to cart and cart selectors.
+
+## 2026-12-22 — Cart slice and selectors
+
+- **Did:** Student added `addToCart`, `removeFromCart` and `updateQuantity` to `cartSlice`, the selectors `makeSelectCartItemByProductId`, `selectCartTotalQuantity` and `selectCartTotalPrice`, and 15 tests, including reference checks for the selected item. All 28 unit and 3 E2E tests pass; statements 97.93%. No cart UI yet.
+- **Options considered:** Adding a product twice; decreasing from 1 (remove or stop at 1); one `updateQuantity` or `increment` / `decrement`, and where to reject `0`, `-1`, `1.5`; what `ProductCard` selects. Reading: Redux "Deriving Data with Selectors".
+- **Decision & justification:** (translated)
+  - `addToCart` adds 1 to an existing item, a new one starts at 1. No reason given: justification still owed.
+  - Quantity stops at 1, the decrease button is disabled there, and `removeFromCart` removes the item. No reason given: justification still owed.
+  - One `updateQuantity`, checked in the reducer: "so that an invalid state cannot be written to the store whatever component calls it".
+  - `ProductCard` selects only its own cart item: "Immer keeps the references of unchanged items and `useSelector` compares with `===`, so the other cards do not re-render".
+- **Concepts explained:** None this step.
+- **TODO:** `selectCartTotalPrice` counts a product missing from the catalog as 0: the student to confirm this choice with a reason, and cover it with a test. The joined list selector for the Cart page is not written. How `ProductCard` keeps one selector instance between renders, and whether that selector needs `createSelector`.
