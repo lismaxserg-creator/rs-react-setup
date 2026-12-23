@@ -6,19 +6,19 @@ test('root redirects to Products and the user can navigate to Cart', async ({ pa
   await page.goto('/');
 
   await expect(page.getByRole('link', { name: 'Mini-shop home' })).toBeVisible();
-  await expect(page).toHaveURL(/\/products\/?$/u);
+  await expect(page).toHaveURL(/\/#\/products\/?$/u);
   await expect(page.getByRole('heading', { name: 'Test product', exact: true })).toBeVisible();
 
   const navigation = page.getByRole('navigation', { name: 'Main navigation' });
   await navigation.getByRole('link', { name: /^Cart:/u }).click();
 
-  await expect(page).toHaveURL(/\/cart\/?$/u);
+  await expect(page).toHaveURL(/\/#\/cart\/?$/u);
   await expect(page.getByRole('heading', { name: 'Cart' })).toBeVisible();
 });
 
 test('an unknown URL shows the not-found page inside the shared layout', async ({ page }) => {
   await mockProducts(page);
-  await page.goto('/nonsense');
+  await page.goto('/#/nonsense');
 
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
@@ -38,7 +38,7 @@ test('shows an error and retries the products request', async ({ page }) => {
     });
   });
 
-  await page.goto('/products');
+  await page.goto('/#/products');
   await expect(page.getByRole('alert')).toContainText('HTTP 503');
 
   await page.getByRole('button', { name: 'Retry' }).click();

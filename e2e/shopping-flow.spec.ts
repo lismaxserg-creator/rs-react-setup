@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('adds products to the cart and updates the header summary', async ({ page }) => {
-  await page.goto('/products');
+  await page.goto('/#/products');
 
   await page.getByRole('button', { name: 'Add Test product to cart' }).click();
   await page.getByRole('button', { name: 'Add Another test product to cart' }).click();
@@ -24,7 +24,7 @@ test('adds products to the cart and updates the header summary', async ({ page }
 });
 
 test('changes a product quantity and recalculates the total', async ({ page }) => {
-  await page.goto('/products');
+  await page.goto('/#/products');
   await page.getByRole('button', { name: 'Add Test product to cart' }).click();
   await page.getByRole('link', { name: 'Cart: 1 item; total $19.99' }).click();
 
@@ -39,7 +39,7 @@ test('changes a product quantity and recalculates the total', async ({ page }) =
 });
 
 test('keeps cart contents while navigating between Products and Cart', async ({ page }) => {
-  await page.goto('/products');
+  await page.goto('/#/products');
 
   await page.getByRole('button', { name: 'Add Test product to cart' }).click();
   await page.getByRole('button', { name: 'Add Another test product to cart' }).click();
@@ -64,7 +64,7 @@ test('keeps cart contents while navigating between Products and Cart', async ({ 
 });
 
 test('restores cart contents after a page reload', async ({ page }) => {
-  await page.goto('/products');
+  await page.goto('/#/products');
 
   await page.getByRole('button', { name: 'Add Test product to cart' }).click();
   await page.getByRole('button', { name: 'Add Another test product to cart' }).click();
@@ -82,7 +82,7 @@ test('restores cart contents after a page reload', async ({ page }) => {
 });
 
 test('removes products and shows the empty-cart state after the last removal', async ({ page }) => {
-  await page.goto('/products');
+  await page.goto('/#/products');
 
   await page.getByRole('button', { name: 'Add Test product to cart' }).click();
   await page.getByRole('button', { name: 'Add Another test product to cart' }).click();
@@ -104,7 +104,7 @@ test('removes products and shows the empty-cart state after the last removal', a
 });
 
 test('toggles the theme and exposes the state through aria-pressed', async ({ page }) => {
-  await page.goto('/products');
+  await page.goto('/#/products');
 
   const themeToggle = page.getByRole('button', { name: 'Dark theme' });
   await expect(themeToggle).toHaveAttribute('aria-pressed', 'false');
