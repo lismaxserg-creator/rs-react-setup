@@ -216,8 +216,35 @@
 - **Options considered:** Journeys beyond the required ones; one spec or several and where the mock lives; clearing `localStorage` by hand; fixing the initial theme. Reading: Playwright docs on browser contexts and `colorScheme`.
 - **Decision & justification:** (translated)
   - Added reload, removal and empty cart: "a reload checks the real restore from `localStorage` at startup, removal checks the link UI → Redux → total, and the empty cart checks the behavior after the last item is removed".
-  - `smoke.spec.ts` for routing and errors, `shopping-flow.spec.ts` for the cart and theme, a shared mock helper, locators directly in the tests. No reason given: justification still owed.
+  - `smoke.spec.ts` for routing and errors, `shopping-flow.spec.ts` for the cart and theme, a shared mock helper, locators directly in the tests: "one spec covers routing and error handling, the other the user journeys; the shared `mockProducts` gives all tests one catalog and avoids repeating the API setup".
   - No manual `localStorage` cleanup: "Playwright creates a separate BrowserContext with its own storage for each test".
   - `colorScheme: 'light'` in the spec: "the initial `aria-pressed` is always `false`, whatever the OS".
 - **Concepts explained:** None this step.
 - **TODO:** Repair the row isolation test (deferred until now), write the Context-vs-store rationale, decide the SPA fallback, deploy, open the PR.
+
+## 2026-12-23 — Context vs store rationale (Feature 6, first version)
+
+- **Did:** Student wrote the rationale. The text below is theirs, translated from Russian and shortened.
+- **Options considered:** Cart and theme each in Context or in the store. Criteria: how often the value changes, who reads it, what re-renders.
+- **Decision & justification:**
+  - Cart in the Redux store: "it is used on several pages, changes often, and different components must subscribe to certain parts of its state; Redux selectors help to avoid unnecessary re-renders".
+  - Theme in Context: "it is a UI setting for the whole app that affects almost everything but changes rarely; Context gives components the current theme without prop drilling".
+  - The theme starts from `prefers-color-scheme`, lives in React state and is applied to the HTML element in `useEffect`. The cart is saved in `localStorage` as the task requires; the theme is not, since the task does not ask for it.
+- **Concepts explained:** None this step.
+- **TODO:** See the final version below.
+
+## 2026-12-23 — Row isolation test repaired
+
+- **Did:** Student rewrote the `CartItemRow` test: it counts calls of `useAppDispatch`, which each row makes once per render, with no wrapper or `Profiler`. Checked on a temporary copy without `memo`: the test fails with 3 calls instead of 1. All 61 unit tests pass; statements 98.27%.
+- **Options considered:** `Profiler` in a wrapper, or counting something the row calls on every render.
+- **Decision & justification:** Count `useAppDispatch`: "`useCartItem()` calls it once per row render and the test list does not call it, so only row renders are counted, without test-only props in the component" (translated).
+- **Concepts explained:** None this step.
+- **TODO:** None for this test.
+
+## 2026-12-23 — Context vs store rationale (Feature 6)
+
+- **Did:** Student wrote the final rationale (translated from Russian).
+- **Options considered:** See the first version above.
+- **Decision & justification:** "The theme is in React Context because it is a UI setting that changes rarely. `ThemeToggle` uses the context value, and the provider applies the chosen theme to the document root, so CSS variables update the look of the whole interface. The cart is in Redux because its state changes often and is shared by `ProductCard`, `CartSummary` and `CartPage`. Redux selectors let components subscribe only to the values they need, instead of re-rendering every consumer on each cart change. When a product is added, its card and the cart summary update, while existing cart rows can skip the re-render if their props and selected values stay the same. The `CartItemRow` isolation test checks this by adding a new product and verifying that only the newly mounted row renders. The E2E tests also check that quantities and totals behave correctly for the user, including after navigation and a reload."
+- **Concepts explained:** None this step.
+- **TODO:** Student to say whether the text also goes to `README.md`. Next: SPA fallback, deployment, PR.
