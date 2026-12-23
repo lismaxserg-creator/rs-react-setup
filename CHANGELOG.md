@@ -256,3 +256,19 @@
 - **Decision & justification:** `HashRouter`: "the safest option: no change to the shared `404.html`, the Pages workflow or the task 2 setup; on a reload the browser asks the server only for `/state-management/`, and the router handles `#/cart` in the browser". Replacing the root `404.html` could break the routing site, and Netlify or Vercel would mean a separate deployment and another link for the reviewer (translated). Replaces `BrowserRouter` from 2026-12-21; still Declarative Mode.
 - **Concepts explained:** None this step.
 - **TODO:** Push, check the live site, open the PR into `state-management`.
+
+## 2026-12-23 — Deployment
+
+- **Did:** Pushed the branch; CI and the Pages deployment passed. Checked the live site https://lismaxserg-creator.github.io/rs-react-setup/state-management/: 20 products load, the cart survives a reload on `#/cart`, the theme switches both ways. The task 2 site still works, including a direct link to a character.
+- **Options considered:** None new.
+- **Decision & justification:** Follows the `HashRouter` decision.
+- **Concepts explained:** None this step.
+- **TODO:** Open the PR into `state-management` with the live link. The student to explain why `basename` had to go with `HashRouter`.
+
+## 2026-12-23 — Theme toggle named after the action
+
+- **Did:** Student changed `ThemeToggle` on their own: the button text now names the theme it switches to ("Light theme" / "Dark theme"), without `aria-pressed`. Unit and E2E tests were updated; all 61 unit and 9 E2E tests pass. At the student's request the change was not reviewed.
+- **Options considered:** The two options from the theme step: a name that changes, or a constant name with `aria-pressed`.
+- **Decision & justification:** The changing name, which replaces the constant name chosen earlier the same day. Unresolved (not student's call) — the reason was not asked yet.
+- **Concepts explained:** None this step.
+- **TODO:** One line on why the choice changed.
