@@ -209,3 +209,15 @@
 - **Decision & justification:** Repairing the row isolation test: Deferred by student — revisit after the E2E journeys.
 - **Concepts explained:** None this step.
 - **TODO:** `e2e/smoke.spec.ts` still uses an image from `example.com`, and that is the only place where a browser loads it. The row isolation test no longer protects `React.memo`: its wrapper is itself in `memo`, so the test passes even when `CartItemRow` has none (checked on a temporary copy).
+
+## 2026-12-23 — E2E journeys
+
+- **Did:** Student wrote six journeys in `e2e/shopping-flow.spec.ts` (add to cart, change quantity, cart kept while navigating, cart restored after a reload, removing down to an empty cart, theme toggle) and moved the API mock to `e2e/helpers/mockProducts.ts` with two products and a `data:` image. All 9 E2E tests pass, also when each is repeated three times; 61 unit tests pass.
+- **Options considered:** Journeys beyond the required ones; one spec or several and where the mock lives; clearing `localStorage` by hand; fixing the initial theme. Reading: Playwright docs on browser contexts and `colorScheme`.
+- **Decision & justification:** (translated)
+  - Added reload, removal and empty cart: "a reload checks the real restore from `localStorage` at startup, removal checks the link UI → Redux → total, and the empty cart checks the behavior after the last item is removed".
+  - `smoke.spec.ts` for routing and errors, `shopping-flow.spec.ts` for the cart and theme, a shared mock helper, locators directly in the tests. No reason given: justification still owed.
+  - No manual `localStorage` cleanup: "Playwright creates a separate BrowserContext with its own storage for each test".
+  - `colorScheme: 'light'` in the spec: "the initial `aria-pressed` is always `false`, whatever the OS".
+- **Concepts explained:** None this step.
+- **TODO:** Repair the row isolation test (deferred until now), write the Context-vs-store rationale, decide the SPA fallback, deploy, open the PR.
