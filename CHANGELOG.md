@@ -269,6 +269,6 @@
 
 - **Did:** Student changed `ThemeToggle` on their own: the button text now names the theme it switches to ("Light theme" / "Dark theme"), without `aria-pressed`. Unit and E2E tests were updated; all 61 unit and 9 E2E tests pass. At the student's request the change was not reviewed.
 - **Options considered:** The two options from the theme step: a name that changes, or a constant name with `aria-pressed`.
-- **Decision & justification:** The changing name, which replaces the constant name chosen earlier the same day. Unresolved (not student's call) — the reason was not asked yet.
+- **Decision & justification:** The changing name, which replaces the constant name chosen earlier the same day: "I looked at it as a user, it was not user-friendly, so I changed it to the option that is clearer to me as a user" (translated).
 - **Concepts explained:** None this step.
-- **TODO:** One line on why the choice changed.
+- **TODO:** None for this step.
