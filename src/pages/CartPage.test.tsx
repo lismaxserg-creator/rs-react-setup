@@ -6,19 +6,20 @@ import { setupStore } from '../app/store';
 import type { CartItem } from '../features/cart/cartSlice';
 import type { Product, ProductsState } from '../features/products/products.types';
 import { CartPage } from './CartPage';
+import { TEST_IMAGE_SRC } from '../test/testImage';
 
 const productA: Product = {
   id: 1,
   title: 'Product A',
   price: 10,
-  image: 'https://example.com/product-a.png',
+  image: TEST_IMAGE_SRC,
 };
 
 const productB: Product = {
   id: 2,
   title: 'Product B',
   price: 25,
-  image: 'https://example.com/product-b.png',
+  image: TEST_IMAGE_SRC,
 };
 
 const loadedProducts: ProductsState = {

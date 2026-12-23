@@ -5,19 +5,20 @@ import { describe, expect, it, vi } from 'vitest';
 import { setupStore } from '../../../app/store';
 import type { Product } from '../products.types';
 import { ProductCard } from './ProductCard';
+import { TEST_IMAGE_SRC } from '../../../test/testImage';
 
 const productA: Product = {
   id: 1,
   title: 'Test product A',
   price: 19.99,
-  image: 'https://example.com/product-a.png',
+  image: TEST_IMAGE_SRC,
 };
 
 const productB: Product = {
   id: 2,
   title: 'Test product B',
   price: 29.99,
-  image: 'https://example.com/product-b.png',
+  image: TEST_IMAGE_SRC,
 };
 
 // Test 1: ProductCard interaction

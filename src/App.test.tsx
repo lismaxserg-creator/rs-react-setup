@@ -7,13 +7,14 @@ import { App } from './App';
 import { setupStore } from './app/store';
 import type { Product } from './features/products/products.types';
 import { ThemeProvider } from './context/ThemeContext';
+import { TEST_IMAGE_SRC } from './test/testImage';
 
 const products: Product[] = [
   {
     id: 1,
     title: 'Test product',
     price: 19.99,
-    image: 'https://example.com/product.png',
+    image: TEST_IMAGE_SRC,
   },
 ];
 

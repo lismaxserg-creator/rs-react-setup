@@ -8,19 +8,20 @@ import {
   selectCartTotalPrice,
   selectCartTotalQuantity,
 } from './cartSelectors';
+import { TEST_IMAGE_SRC } from '../../test/testImage';
 
 const products: Product[] = [
   {
     id: 1,
     title: 'First product',
     price: 19.99,
-    image: 'https://example.com/first.png',
+    image: TEST_IMAGE_SRC,
   },
   {
     id: 2,
     title: 'Second product',
     price: 10,
-    image: 'https://example.com/second.png',
+    image: TEST_IMAGE_SRC,
   },
 ];
 

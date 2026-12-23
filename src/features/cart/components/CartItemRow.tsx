@@ -1,15 +1,12 @@
-import { memo, Profiler, type ComponentProps } from 'react';
+import { memo } from 'react';
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { formatPrice } from '../../../utils/formatPrice';
 import type { Product } from '../../products/products.types';
 import { selectCartQuantityByProductId } from '../cartSelectors';
 import { removeFromCart, updateQuantity } from '../cartSlice';
 
-type ProfilerCallback = NonNullable<ComponentProps<typeof Profiler>['onRender']>;
-
 interface CartItemRowProps {
   productId: number;
-  onRender?: ProfilerCallback;
 }
 
 function useCartItem(productId: number) {
@@ -139,7 +136,7 @@ function QuantityControls({
   );
 }
 
-function CartItemRowComponent({ productId, onRender }: CartItemRowProps) {
+function CartItemRowComponent({ productId }: CartItemRowProps) {
   const {
     product,
     productName,
@@ -180,13 +177,7 @@ function CartItemRowComponent({ productId, onRender }: CartItemRowProps) {
     </article>
   );
 
-  return onRender ? (
-    <Profiler id={`cart-row-${productId}`} onRender={onRender}>
-      {content}
-    </Profiler>
-  ) : (
-    content
-  );
+  return content;
 }
 
 export const CartItemRow = memo(CartItemRowComponent);

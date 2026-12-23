@@ -5,12 +5,13 @@ import { describe, expect, it } from 'vitest';
 import { setupStore } from '../app/store';
 import type { Product } from '../features/products/products.types';
 import { CartSummary } from './CartSummary';
+import { TEST_IMAGE_SRC } from '../test/testImage';
 
 const product: Product = {
   id: 1,
   title: 'Product A',
   price: 12.5,
-  image: 'https://example.com/product-a.png',
+  image: TEST_IMAGE_SRC,
 };
 
 function renderCartSummary(

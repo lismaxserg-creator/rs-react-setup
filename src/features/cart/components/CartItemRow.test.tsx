@@ -1,9 +1,11 @@
-import { Profiler, act, type ComponentProps } from 'react';
-import { render } from '@testing-library/react';
+import { Profiler, act, memo, type ComponentProps } from 'react';
+import { render, screen } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { describe, expect, it, vi } from 'vitest';
 import { useAppSelector } from '../../../app/hooks';
 import { setupStore } from '../../../app/store';
+import { TEST_IMAGE_SRC } from '../../../test/testImage';
+
 import type { Product } from '../../products/products.types';
 import { selectCartProductIds } from '../cartSelectors';
 import { updateQuantity } from '../cartSlice';
@@ -14,37 +16,57 @@ const products: Product[] = [
     id: 1,
     title: 'Product A',
     price: 10,
-    image: 'https://example.com/product-a.png',
+    image: TEST_IMAGE_SRC,
   },
   {
     id: 2,
     title: 'Product B',
     price: 20,
-    image: 'https://example.com/product-b.png',
+    image: TEST_IMAGE_SRC,
   },
 ];
 
 type ProfilerCallback = NonNullable<ComponentProps<typeof Profiler>['onRender']>;
 
+interface ProfiledCartItemRowProps {
+  productId: number;
+  onRender: ProfilerCallback;
+}
+
+/** Test-only wrapper keeps each Profiler stable when the cart list re-renders. */
+const ProfiledCartItemRow = memo(function ProfiledCartItemRow({
+  productId,
+  onRender,
+}: ProfiledCartItemRowProps) {
+  return (
+    <Profiler id={`cart-row-${productId}`} onRender={onRender}>
+      <CartItemRow productId={productId} />
+    </Profiler>
+  );
+});
+
 interface CartListProps {
+  onCartListRender: ProfilerCallback;
   onProductARender: ProfilerCallback;
   onProductBRender: ProfilerCallback;
 }
 
-function CartList({ onProductARender, onProductBRender }: CartListProps) {
+function CartList({ onCartListRender, onProductARender, onProductBRender }: CartListProps) {
   const productIds = useAppSelector(selectCartProductIds);
 
   return (
-    <ul aria-label="Items in cart">
-      {productIds.map((productId) => (
-        <li key={productId}>
-          <CartItemRow
-            productId={productId}
-            onRender={productId === 1 ? onProductARender : onProductBRender}
-          />
-        </li>
-      ))}
-    </ul>
+    <Profiler id="cart-list" onRender={onCartListRender}>
+      <ul aria-label="Items in cart">
+        {productIds.map((productId) => (
+          <li key={productId}>
+            <ProfiledCartItemRow
+              productId={productId}
+              onRender={productId === 1 ? onProductARender : onProductBRender}
+            />
+          </li>
+        ))}
+      </ul>
+    </Profiler>
   );
 }
 
@@ -58,15 +80,31 @@ function renderCartList(
 ) {
   return render(
     <Provider store={store}>
-      <Profiler id="cart-list" onRender={callbacks.onCartListRender}>
-        <CartList
-          onProductARender={callbacks.onProductARender}
-          onProductBRender={callbacks.onProductBRender}
-        />
-      </Profiler>
+      <CartList
+        onCartListRender={callbacks.onCartListRender}
+        onProductARender={callbacks.onProductARender}
+        onProductBRender={callbacks.onProductBRender}
+      />
     </Provider>,
   );
 }
+
+describe('CartItemRow', () => {
+  it('renders the product image from the local test fixture', () => {
+    const store = setupStore({
+      cart: { items: [{ productId: 1, quantity: 1 }] },
+      products: { status: 'succeeded', items: products, error: null },
+    });
+
+    render(
+      <Provider store={store}>
+        <CartItemRow productId={1} />
+      </Provider>,
+    );
+
+    expect(screen.getByRole('img', { name: 'Product A' })).toHaveAttribute('src', TEST_IMAGE_SRC);
+  });
+});
 
 describe('CartItemRow render isolation', () => {
   it('prevents unchanged rows from re-rendering when the parent list updates', () => {
@@ -93,9 +131,7 @@ describe('CartItemRow render isolation', () => {
     renderCartList(store, callbacks);
 
     const initialCartListRenders = callbacks.onCartListRender.mock.calls.length;
-
     const initialProductARenders = callbacks.onProductARender.mock.calls.length;
-
     const initialProductBRenders = callbacks.onProductBRender.mock.calls.length;
 
     act(() => {
