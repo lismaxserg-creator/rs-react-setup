@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { setupStore } from './app/store';
 import type { Product } from './features/products/products.types';
+import { ThemeProvider } from './context/ThemeContext';
 
 const products: Product[] = [
   {
@@ -31,9 +32,11 @@ function renderApp(initialPath = '/products') {
   return render(
     <StrictMode>
       <Provider store={setupStore()}>
-        <MemoryRouter initialEntries={[initialPath]}>
-          <App />
-        </MemoryRouter>
+        <ThemeProvider>
+          <MemoryRouter initialEntries={[initialPath]}>
+            <App />
+          </MemoryRouter>
+        </ThemeProvider>
       </Provider>
     </StrictMode>,
   );

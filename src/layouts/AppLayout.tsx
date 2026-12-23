@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
-import { useAppDispatch } from '../app/hooks';
-import { fetchProducts } from '../features/products/productsSlice';
 import { Link, NavLink, Outlet } from 'react-router';
+import { useAppDispatch } from '../app/hooks';
 import { CartSummary } from '../components/CartSummary';
+import { ThemeToggle } from '../components/ThemeToggle';
+import { fetchProducts } from '../features/products/productsSlice';
 import '../App.css';
 
 export function AppLayout() {
@@ -28,6 +29,8 @@ export function AppLayout() {
           </NavLink>
           <CartSummary />
         </nav>
+
+        <ThemeToggle />
       </header>
 
       <main className="app-main">

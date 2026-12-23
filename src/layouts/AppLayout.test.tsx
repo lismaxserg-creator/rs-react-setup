@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { setupStore } from '../app/store';
 import type { Product } from '../features/products/products.types';
+import { ThemeProvider } from '../context/ThemeContext';
 import { AppLayout } from './AppLayout';
 
 const product: Product = {
@@ -28,22 +29,26 @@ describe('AppLayout', () => {
 
     render(
       <Provider store={store}>
-        <MemoryRouter initialEntries={['/products']}>
-          <Routes>
-            <Route element={<AppLayout />}>
-              <Route path="/products" element={<h1>Products page</h1>} />
-            </Route>
-          </Routes>
-        </MemoryRouter>
+        <ThemeProvider>
+          <MemoryRouter initialEntries={['/products']}>
+            <Routes>
+              <Route element={<AppLayout />}>
+                <Route path="/products" element={<h1>Products page</h1>} />
+              </Route>
+            </Routes>
+          </MemoryRouter>
+        </ThemeProvider>
       </Provider>,
     );
 
     expect(screen.getByRole('link', { name: 'Products' })).toHaveAttribute('href', '/products');
+
     expect(
       screen.getByRole('link', {
         name: 'Cart: 2 items; total $25.00',
       }),
     ).toHaveAttribute('href', '/cart');
+
     expect(screen.getAllByRole('link', { name: /cart:/iu })).toHaveLength(1);
   });
 });
