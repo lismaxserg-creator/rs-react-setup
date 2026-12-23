@@ -139,3 +139,45 @@
 - **Decision & justification:** The whole total is unavailable: "a partial sum can mislead the user about the real cost of the cart" (translated). This replaces the earlier choice to leave out only the missing product.
 - **Concepts explained:** None this step.
 - **TODO:** `CartItemRow` has an `onRender` prop and a `Profiler` used only by the test. The header link to the cart no longer shows that it is the current page. Next: theme with Context, then cart persistence.
+
+## 2026-12-22 — Theme decisions
+
+- **Did:** Student decided how the theme context behaves. No code yet.
+- **Options considered:** Initial theme (light, system or saved); saving the theme; `useTheme` without a provider (default value or error); a new provider value on every render. Reading: `docs/context-api.md`, which the student did not manage to open, so they used the official React docs.
+- **Decision & justification:** (translated)
+  - Initial theme from `prefers-color-scheme`, `light` by default; a saved choice, if added later, takes priority over the system one. No reason given for the system theme: justification still owed.
+  - The theme is not saved: "`TASK.md` requires persistence for the cart, not for the theme, so no second `localStorage` entry for now".
+  - `useTheme` throws without a provider: "a missing `ThemeProvider` is an architecture mistake, better found at once than hidden by a default value".
+  - `useMemo` for `{ theme, toggleTheme }` and `useCallback` for the function: "otherwise each provider render creates a new object and re-renders all consumers even if the theme did not change".
+- **Concepts explained:** None this step.
+- **TODO:** Write `ThemeProvider`, `useTheme`, the header button, `data-theme` on `<html>` in `useEffect`, colors as CSS variables, and tests.
+
+## 2026-12-22 — End of session
+
+- **Did:** Store, routes, 404 page, product catalog with Retry, cart actions and selectors, Add to cart, Cart page and header summary are done, tested and committed locally. The theme is decided but not written.
+- **Options considered:** None new.
+- **Decision & justification:** Still open:
+  - Cart persistence approach: Unresolved (not student's call) — not reached this session.
+  - E2E scope and structure: Unresolved (not student's call) — not reached this session.
+  - SPA fallback for deployment: Unresolved (not student's call) — to decide at deployment.
+- **Concepts explained:** None this step.
+- **TODO:** Theme, cart persistence, E2E journeys, the written Context-vs-store rationale (Feature 6), deployment and the PR into `state-management`. Small leftovers: the test-only `onRender` prop in `CartItemRow`, the current-page mark on the cart link, the technical error text, and the `example.com` image in the E2E mock.
+
+## 2026-12-23 — Theme with Context
+
+- **Did:** Student wrote `ThemeProvider` and `useTheme`, a `ThemeToggle` in the header, `data-theme` on `<html>` set in `useEffect`, and CSS variables in `styles/theme.css`, with three tests (system light and dark, switching, missing provider). All 50 unit and 3 E2E tests pass; statements 98.94%. In the browser the system theme is used and the switch works on the whole page. Not committed yet.
+- **Options considered:** None new; follows the theme decisions of 2026-12-22.
+- **Decision & justification:** Implements those decisions. System theme first: "the app respects the user's system preference, so nobody with a dark OS has to switch by hand" (translated).
+- **Concepts explained:** None this step.
+- **TODO:** See the next entry.
+
+## 2026-12-23 — Theme fixes after review
+
+- **Did:** Student replaced the fixed colors with CSS variables and gave the toggle a constant name. A second round removed an unused variable that broke the build, fixed a misspelled CSS variable, added the `prefers-color-scheme` fallback for the first frame, and updated the tests to cover both directions. Checked in the browser: without `data-theme` a dark system already gets the dark colors, and the light theme still works on a dark system. All 50 unit and 3 E2E tests pass; statements 98.93%.
+- **Options considered:** Toggle: a changing name, or a constant name with `aria-pressed`. First frame: whether CSS alone can prevent the flash.
+- **Decision & justification:** (translated)
+  - Constant name "Dark theme" with `aria-pressed`: "what is pressed is the state of the dark theme".
+  - First frame: "the user may briefly see the light theme before `useEffect`; a CSS fallback with `prefers-color-scheme` avoids the flash".
+  - Test both directions: "light to dark does not prove that dark to light works".
+- **Concepts explained:** None this step.
+- **TODO:** The visible button text still changes between "Dark mode" and "Light mode" while its accessible name is constant. "Image unavailable" has a contrast of 4.39 (light) and 4.06 (dark), just below 4.5. Next: cart persistence.
