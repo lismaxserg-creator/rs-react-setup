@@ -201,3 +201,11 @@
   - Failed write: "the cart keeps working in memory and the interface must not break, but the latest changes may be lost after a reload".
 - **Concepts explained:** None this step.
 - **TODO:** Next: E2E journeys (scope and structure to decide), the written Context-vs-store rationale, deployment.
+
+## 2026-12-23 — Test leftovers
+
+- **Did:** Student removed the test-only `onRender` prop and `Profiler` from `CartItemRow` and replaced external image addresses in the unit tests with a shared `data:` image. All 61 unit and 3 E2E tests pass.
+- **Options considered:** None new.
+- **Decision & justification:** Repairing the row isolation test: Deferred by student — revisit after the E2E journeys.
+- **Concepts explained:** None this step.
+- **TODO:** `e2e/smoke.spec.ts` still uses an image from `example.com`, and that is the only place where a browser loads it. The row isolation test no longer protects `React.memo`: its wrapper is itself in `memo`, so the test passes even when `CartItemRow` has none (checked on a temporary copy).
