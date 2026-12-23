@@ -181,3 +181,11 @@
   - Test both directions: "light to dark does not prove that dark to light works".
 - **Concepts explained:** None this step.
 - **TODO:** The visible button text still changes between "Dark mode" and "Light mode" while its accessible name is constant. "Image unavailable" has a contrast of 4.39 (light) and 4.06 (dark), just below 4.5. Next: cart persistence.
+
+## 2026-12-23 — Toggle text and placeholder contrast
+
+- **Did:** Student made "Dark theme" the visible text of the toggle and removed the `aria-label`, and added `--color-placeholder-text` for "Image unavailable" in both themes. The pressed toggle is filled with the primary color. All 50 unit and 3 E2E tests passed before the fill style was added.
+- **Options considered:** Whether the pressed state needs a visual style.
+- **Decision & justification:** Yes, a fill with the primary color: "a sighted user sees at once that the dark theme is on" (translated). The constant text follows the earlier choice of a constant name with `aria-pressed`.
+- **Concepts explained:** None this step.
+- **TODO:** Next: cart persistence.
