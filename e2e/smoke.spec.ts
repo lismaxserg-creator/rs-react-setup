@@ -1,23 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-
-const products = [
-  {
-    id: 1,
-    title: 'Test product',
-    price: 19.99,
-    image: 'https://example.com/product.png',
-  },
-];
-
-async function mockProducts(page: Page) {
-  await page.route('https://fakestoreapi.com/products', (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify(products),
-    }),
-  );
-}
+import { expect, test } from '@playwright/test';
+import { mockProducts, mockProductsData } from './helpers/mockProducts';
 
 test('root redirects to Products and the user can navigate to Cart', async ({ page }) => {
   await mockProducts(page);
@@ -25,10 +7,10 @@ test('root redirects to Products and the user can navigate to Cart', async ({ pa
 
   await expect(page.getByRole('link', { name: 'Mini-shop home' })).toBeVisible();
   await expect(page).toHaveURL(/\/products\/?$/u);
-  await expect(page.getByRole('heading', { name: 'Test product' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Test product', exact: true })).toBeVisible();
 
   const navigation = page.getByRole('navigation', { name: 'Main navigation' });
-  await navigation.getByRole('link', { name: 'Cart' }).click();
+  await navigation.getByRole('link', { name: /^Cart:/u }).click();
 
   await expect(page).toHaveURL(/\/cart\/?$/u);
   await expect(page.getByRole('heading', { name: 'Cart' })).toBeVisible();
@@ -52,7 +34,7 @@ test('shows an error and retries the products request', async ({ page }) => {
     await route.fulfill({
       status: isFirstRequest ? 503 : 200,
       contentType: 'application/json',
-      body: JSON.stringify(isFirstRequest ? { message: 'Unavailable' } : products),
+      body: JSON.stringify(isFirstRequest ? { message: 'Unavailable' } : mockProductsData),
     });
   });
 
@@ -60,6 +42,6 @@ test('shows an error and retries the products request', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('HTTP 503');
 
   await page.getByRole('button', { name: 'Retry' }).click();
-  await expect(page.getByRole('heading', { name: 'Test product' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Test product', exact: true })).toBeVisible();
   expect(requestCount).toBe(2);
 });
