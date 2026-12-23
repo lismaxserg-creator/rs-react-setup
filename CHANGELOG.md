@@ -189,3 +189,15 @@
 - **Decision & justification:** Yes, a fill with the primary color: "a sighted user sees at once that the dark theme is on" (translated). The constant text follows the earlier choice of a constant name with `aria-pressed`.
 - **Concepts explained:** None this step.
 - **TODO:** Next: cart persistence.
+
+## 2026-12-23 — Cart persistence
+
+- **Did:** Student added `cartStorage.ts` (read, validate, save) and an opt-in `persistCart` option in `setupStore()`: the cart is read while the store is created and saved from `store.subscribe` when `cart.items` changes. Ten tests cover restoring, saving, broken JSON, invalid items, duplicates and storage errors. All 60 unit and 3 E2E tests pass; statements 98.26%. Checked in the browser: the cart survives a reload, an item with quantity -5 is dropped while the valid one stays, and broken JSON gives an empty cart.
+- **Options considered:** Sync at the store level (`store.subscribe` or listener middleware) or in a custom hook; saving the whole store or only `cart.items`; who checks bad data; what happens when a write fails. Reading: `docs/state-management.md`, `store.subscribe` docs.
+- **Decision & justification:** (translated)
+  - `store.subscribe` in `setupStore()`: "the data is in Redux before the first render, and saving does not depend on a mounted component".
+  - Only `cart.items`: "the products status, errors and the loaded catalog must not survive a reload".
+  - `cartStorage` checks the JSON and each item: "broken JSON gives an empty cart, a partly invalid array keeps only the correct items".
+  - Failed write: "the cart keeps working in memory and the interface must not break, but the latest changes may be lost after a reload".
+- **Concepts explained:** None this step.
+- **TODO:** Next: E2E journeys (scope and structure to decide), the written Context-vs-store rationale, deployment.
