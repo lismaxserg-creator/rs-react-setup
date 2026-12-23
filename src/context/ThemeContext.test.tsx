@@ -45,24 +45,24 @@ describe('ThemeContext', () => {
       </ThemeProvider>,
     );
 
-    const toggleButton = screen.getByRole('button', { name: 'Dark theme' });
+    const darkThemeButton = screen.getByRole('button', { name: 'Dark theme' });
 
-    expect(toggleButton).toHaveAttribute('aria-pressed', 'false');
+    expect(darkThemeButton).toBeInTheDocument();
 
     await waitFor(() => {
       expect(document.documentElement).toHaveAttribute('data-theme', 'light');
     });
 
-    fireEvent.click(toggleButton);
+    fireEvent.click(darkThemeButton);
 
-    expect(toggleButton).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Light theme' })).toBeInTheDocument();
 
     await waitFor(() => {
       expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
     });
   });
 
-  it('uses the system dark preference as the initial theme and switches to light', async () => {
+  it('uses the system dark preference and switches to light', async () => {
     mockMatchMedia(true);
 
     render(
@@ -71,17 +71,17 @@ describe('ThemeContext', () => {
       </ThemeProvider>,
     );
 
-    const toggleButton = screen.getByRole('button', { name: 'Dark theme' });
+    const lightThemeButton = screen.getByRole('button', { name: 'Light theme' });
 
-    expect(toggleButton).toHaveAttribute('aria-pressed', 'true');
+    expect(lightThemeButton).toBeInTheDocument();
 
     await waitFor(() => {
       expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
     });
 
-    fireEvent.click(toggleButton);
+    fireEvent.click(lightThemeButton);
 
-    expect(toggleButton).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'Dark theme' })).toBeInTheDocument();
 
     await waitFor(() => {
       expect(document.documentElement).toHaveAttribute('data-theme', 'light');

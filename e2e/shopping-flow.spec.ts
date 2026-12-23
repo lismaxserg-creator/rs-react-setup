@@ -103,14 +103,23 @@ test('removes products and shows the empty-cart state after the last removal', a
   await expect(page.getByRole('link', { name: 'Cart: 0 items; total $0.00' })).toBeVisible();
 });
 
-test('toggles the theme and exposes the state through aria-pressed', async ({ page }) => {
+test('toggles the theme and updates the available action', async ({ page }) => {
   await page.goto('/#/products');
 
-  const themeToggle = page.getByRole('button', { name: 'Dark theme' });
-  await expect(themeToggle).toHaveAttribute('aria-pressed', 'false');
+  const darkThemeButton = page.getByRole('button', { name: 'Dark theme' });
 
-  await themeToggle.click();
+  await expect(darkThemeButton).toBeVisible();
 
-  await expect(themeToggle).toHaveAttribute('aria-pressed', 'true');
+  await darkThemeButton.click();
+
+  const lightThemeButton = page.getByRole('button', { name: 'Light theme' });
+
+  await expect(lightThemeButton).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+  await lightThemeButton.click();
+
+  await expect(page.getByRole('button', { name: 'Dark theme' })).toBeVisible();
+
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 });
