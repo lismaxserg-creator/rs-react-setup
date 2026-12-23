@@ -11,6 +11,7 @@
   --color-primary-text: #ffffff;
   --color-danger: #dc2626;
   --color-placeholder: #f3f4f6;
+  --color-placeholder-text: #4b5563;
   --shadow-card: 0 2px 8px rgb(0 0 0 / 8%);
 }
 
@@ -26,6 +27,7 @@
   --color-primary-text: #111827;
   --color-danger: #f87171;
   --color-placeholder: #374151;
+  --color-placeholder-text: #d1d5db;
   --shadow-card: 0 2px 8px rgb(0 0 0 / 25%);
 }
 
@@ -53,6 +55,12 @@ body {
   background-color: var(--color-placeholder);
 }
 
+.theme-toggle[aria-pressed='true'] {
+  color: var(--color-primary-text);
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
@@ -66,6 +74,7 @@ body {
     --color-primary-text: #111827;
     --color-danger: #f87171;
     --color-placeholder: #374151;
+    --color-placeholder-text: #d1d5db;
     --shadow-card: 0 2px 8px rgb(0 0 0 / 25%);
   }
 }
